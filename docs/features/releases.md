@@ -213,5 +213,6 @@ Every minute it asks the running worker what's due (`p42cloud updater next`), ma
 and does it: the core as `deploy/update.sh` does (backup, the signed image by digest, upgrade,
 check, start, the version before put back on failure); a module with a backup first, `module
 update` and a restart. For **Update all** it asks for each step (`updater step`) and reports how
-each went (`updater done`). It then reports the result with its log (`updater finish`). It needs no
-token and opens no way in: it reaches the app only through Docker on the machine.
+each went (`updater done`). It then reports the result with its log (`updater finish`). It also makes the test copies administrators ask for (`p42cloud copy next`, `start`, `finish`;
+`test-copies.md`) with `deploy/clone.sh`. It needs no token and opens no way in: it reaches the
+app only through Docker on the machine.

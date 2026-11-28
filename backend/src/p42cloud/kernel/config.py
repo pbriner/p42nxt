@@ -4,6 +4,7 @@ Every setting has a safe default, except the database addresses, which the insta
 Unsafe combinations are refused at start, not discovered later.
 """
 
+from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
@@ -56,6 +57,11 @@ class Settings(BaseSettings):
     # The one-time code for the web installer (install.sh writes it). Without it, the installer
     # stays closed and the first administrator is made at the command line.
     setup_code: str | None = None
+    # A test copy (deploy/clone.sh writes these): the installation it was copied from, when the
+    # backup it was made from was taken, and the day it's meant to go. None: not a copy.
+    copy_of: str | None = None
+    copy_from: datetime | None = None
+    copy_until: date | None = None
 
     @field_validator(
         "public_url",
@@ -65,6 +71,9 @@ class Settings(BaseSettings):
         "modules_dir",
         "trusted_proxies",
         "setup_code",
+        "copy_of",
+        "copy_from",
+        "copy_until",
         mode="before",
     )
     @classmethod
@@ -80,6 +89,9 @@ class Settings(BaseSettings):
         if app.database != owner.database:
             raise ValueError("the app and the owner must use the same database")
         production = self.environment == "production"
+        if production and self.copy_of is not None:
+            # A copy holds what reaches the real world only outside production.
+            raise ValueError("a test copy can't run as production")
         if self.public_url is not None:
             _check_public_url(self.public_url, production=production)
         if production and self.registry_url and not self.registry_url.startswith("https://"):

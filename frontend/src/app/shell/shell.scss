@@ -147,6 +147,12 @@ main {
   background: var(--mat-sys-secondary-container);
   color: var(--mat-sys-on-secondary-container);
 
+  flex-wrap: wrap;
+
+  .copy {
+    font: var(--mat-sys-body-medium);
+  }
+
   &[data-held='false'] {
     background: var(--mat-sys-error-container);
     color: var(--mat-sys-on-error-container);

@@ -48,6 +48,8 @@ from p42cloud.services.notifications import manifest as notifications
 from p42cloud.services.notifications import service as notifications_service
 from p42cloud.services.routes import models as module_routes
 from p42cloud.services.states import manifest as states
+from p42cloud.services.test_copies import models as test_copy_models
+from p42cloud.services.test_copies import service as test_copies
 from p42cloud.services.update_requests import models as update_request_models
 from p42cloud.services.update_requests import service as update_requests
 from p42cloud.ui import manifest as ui
@@ -94,6 +96,7 @@ CORE = Module(
         *module_routes.TABLES,
         *backup_models.TABLES,
         *update_request_models.TABLES,
+        *test_copy_models.TABLES,
         *announcement_models.TABLES,
         *language_models.TABLES,
     ),
@@ -109,6 +112,7 @@ CORE = Module(
         *connection_service.TABLE_HOOKS,
         *notifications.HOOKS,
         *update_requests.HOOKS,
+        *test_copies.HOOKS,
         *announcements.HOOKS,
         *states.HOOKS,
         *approvals.HOOKS,

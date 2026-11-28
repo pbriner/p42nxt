@@ -72,7 +72,8 @@ GRANT p42_mod_dca TO p42_app WITH INHERIT FALSE, SET TRUE;
 GRANT p42_mod_dca TO p42_owner WITH ADMIN OPTION, INHERIT FALSE, SET TRUE;
 ```
 
-then restore as above, set the setting **Backup folder** to the new installation's own folder (the
+`deploy/clone.sh` does all of this for a test copy (`test-copies.md`). By hand: restore as
+above, set the setting **Backup folder** to the new installation's own folder (the
 backup carries the old one's), and install the modules' packages again (`module install`). Restoring over the existing tables
 instead (`--clean` alone) doesn't work: the audit trail's monthly parts can't be dropped that
 way.

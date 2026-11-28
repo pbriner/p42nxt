@@ -61,3 +61,34 @@ backup_before_update() {
     )
     mv "$backup.partial" "$backup"
 }
+
+# Whether Docker knows the project already: from another installation whose folder is elsewhere
+# (or another tool using the same names). Starting ours would take over its containers and data.
+project_taken() {
+    label=com.docker.compose.project=$1
+    [ -n "$(docker ps -aq --filter "label=$label")$(docker volume ls -q --filter "label=$label")" ]
+}
+
+# The first free port on this machine from 8080 on (other installations may run here too), or
+# P42_PORT if set; nothing if none is free.
+free_port() {
+    if [ -n "${P42_PORT:-}" ]; then
+        echo "$P42_PORT"
+        return
+    fi
+    for candidate in $(seq 8080 8180); do
+        if ! (exec 3<>"/dev/tcp/127.0.0.1/$candidate") 2>/dev/null; then
+            echo "$candidate"
+            return
+        fi
+    done
+}
+
+# Waits until the app answers on its port; false if it never does.
+wait_for_app() {
+    for _ in $(seq 1 60); do
+        curl -fsS "http://127.0.0.1:$1/api/v1/health" >/dev/null 2>&1 && return 0
+        sleep 1
+    done
+    curl -fsS "http://127.0.0.1:$1/api/v1/health" >/dev/null
+}

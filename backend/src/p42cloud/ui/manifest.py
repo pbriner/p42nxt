@@ -92,6 +92,12 @@ VIEWS = (
         searchable=False,
     ),
     ListView(
+        "sys.test_copy",
+        ("name", "state", "until", "requested_by", "address", "finished"),
+        sort=("-created",),
+        searchable=False,
+    ),
+    ListView(
         "sys.widget",
         ("title", "module_ref", "kind", "dashboard", "shown"),
         sort=("module", "position"),
@@ -238,6 +244,13 @@ NAVIGATION = (
             Item("schedules", "Schedules", "sys.schedule", icon="schedule", keywords=("cron",)),
             Item("job_runs", "Job runs", "sys.job_run", icon="history", keywords=("jobs",)),
             Item("backups", "Backups", "sys.backup", icon="backup", keywords=("restore", "dump")),
+            Item(
+                "test_copies",
+                "Test copies",
+                "sys.test_copy",
+                icon="content_copy",
+                keywords=("clone", "test"),
+            ),
             Item(
                 "outside_calls",
                 "Outside calls",

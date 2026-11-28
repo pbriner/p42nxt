@@ -28,6 +28,11 @@ KINDS = (
         " back or not).",
     ),
     NotificationKind(
+        "copy_made",
+        "A test copy is made",
+        "A test copy asked for in the app is ready, or couldn't be made.",
+    ),
+    NotificationKind(
         "message",
         "A message from administrators",
         "A message administrators send as a notification, to everyone or to a group.",

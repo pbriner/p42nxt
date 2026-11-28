@@ -2,6 +2,21 @@
 
 The core (`sys`): the engine and the platform's own features.
 
+## 0.56.0
+
+- **Test copies**: a new installation on the same machine, made from the latest backup of a live
+  one, for testing with real data. It's always silent, and shows a banner with where it came
+  from and when it's meant to go. Administrators ask for one under Platform → Automation →
+  **Test copies** (with the authenticator code again), and the updater makes it; or
+  `deploy/clone.sh <installation> <copy>` on the machine. Each copy stays on record on the live
+  installation, with its end date (14 days by default, at most 90).
+- In the copy, secrets sealed with the live master key are cleared (it gets its own key unless
+  **Keep secrets** is chosen), and API tokens, agent enrolment codes and sessions are ended.
+- `GET /api/v1/installation` gives `copy` (where a test copy came from; empty otherwise). A test
+  copy can't run as production.
+- `compose.yml` passes `P42_COPY_OF`, `P42_COPY_FROM` and `P42_COPY_UNTIL` (empty on other
+  installations).
+
 ## 0.55.0
 
 - **Update all**: under Platform → Available updates, **Update all** and **Update all tonight**

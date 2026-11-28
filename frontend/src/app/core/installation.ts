@@ -9,6 +9,14 @@ export interface InstallationInfo {
   setup_open: boolean;
   test_installation?: boolean;
   held?: boolean;
+  copy?: CopyInfo | null;
+}
+
+/** A test copy: the installation it was copied from, the backup's time, its end date. */
+export interface CopyInfo {
+  of: string;
+  from: string | null;
+  until: string | null;
 }
 
 /** The installation itself: its name (shown everywhere), its language, whether it's set up. */
@@ -22,6 +30,7 @@ export class Installation {
   /** Not production: a banner says so, and whether messages and outside calls are held. */
   readonly testInstallation = signal(false);
   readonly held = signal(false);
+  readonly copy = signal<CopyInfo | null>(null);
 
   async load(): Promise<void> {
     try {
@@ -33,6 +42,7 @@ export class Installation {
       this.setupOpen.set(data.setup_open);
       this.testInstallation.set(data.test_installation ?? false);
       this.held.set(data.held ?? false);
+      this.copy.set(data.copy ?? null);
       this.title.setTitle(data.name);
     } catch {
       // The built-in name stays.

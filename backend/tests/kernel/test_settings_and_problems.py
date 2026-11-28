@@ -28,6 +28,20 @@ def test_development_passwords_are_refused_in_production() -> None:
         )
 
 
+def test_a_test_copy_never_runs_as_production() -> None:
+    with pytest.raises(ValidationError, match="test copy"):
+        Settings(database_url=APP, owner_database_url=OWNER, copy_of="prod")
+    copy = Settings(
+        database_url=APP,
+        owner_database_url=OWNER,
+        environment="test",
+        copy_of="prod",
+        copy_from="2026-11-28T05:20:48Z",  # pyright: ignore[reportArgumentType]  (as .env gives it)
+        copy_until="",  # pyright: ignore[reportArgumentType]
+    )
+    assert copy.copy_from is not None and copy.copy_until is None
+
+
 def test_a_problem_has_a_stable_type_and_code() -> None:
     problem = Problem(
         status=422,

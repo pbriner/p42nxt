@@ -71,6 +71,21 @@ export class Shell {
     { initialValue: this.router.url },
   );
 
+  /** A test copy says where it came from and when it's meant to go. */
+  protected readonly copyText = computed(() => {
+    const copy = this.installation.copy();
+    if (!copy) {
+      return null;
+    }
+    const language = this.i18n.language();
+    const from = copy.from
+      ? new Date(copy.from).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' })
+      : '—';
+    const until = copy.until
+      ? new Date(`${copy.until}T00:00:00`).toLocaleDateString(language, { dateStyle: 'medium' })
+      : '—';
+    return this.i18n.t('silent.copy', { of: copy.of, from, until });
+  });
   protected readonly person = computed(() => this.session.me()?.person ?? null);
   protected readonly initials = computed(() => initials(this.person()?.name ?? ''));
   /** The list on the page, from /list/<view>. */

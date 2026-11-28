@@ -18,6 +18,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from p42cloud.cli import copies
 from p42cloud.data import installation
 from p42cloud.data.audit import Anchor, missing_months, verify_chain
 from p42cloud.data.settings import value
@@ -370,6 +371,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     updater.add_argument("--message", default="")
     updater.add_argument("--backup", default="")
+    copies.configure(
+        commands.add_parser("copy", help="test copies (for deploy/clone.sh and the updater)")
+    )
     backup = commands.add_parser("backup", help="the backup folder (a setting)")
     folder = backup.add_subparsers(dest="backup_command", required=True).add_parser(
         "folder", help="print the setting Backup folder, or --set it"
@@ -421,6 +425,7 @@ def main(argv: list[str] | None = None) -> int:
         "token": lambda: _recover("token", args.email, args.name, args.hours),
         "core": lambda: _core_image(args.version),
         "backup": lambda: _backup_folder(args.new_folder),
+        "copy": lambda: copies.run(args),
         "updater": lambda: _updater(
             args.updater_command,
             args.request,
