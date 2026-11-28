@@ -3273,6 +3273,86 @@
    "text": "Arbeitsnotizen möglich"
   },
   {
+   "key": "sys.field|sys.test_copy.address|label",
+   "english": "Address",
+   "text": "Adresse"
+  },
+  {
+   "key": "sys.field|sys.test_copy.backup|label",
+   "english": "Made from backup",
+   "text": "Erstellt aus Sicherung"
+  },
+  {
+   "key": "sys.field|sys.test_copy.finished|label",
+   "english": "Finished",
+   "text": "Beendet"
+  },
+  {
+   "key": "sys.field|sys.test_copy.keep_secrets|label",
+   "english": "Keep secrets",
+   "text": "Geheimnisse behalten"
+  },
+  {
+   "key": "sys.field|sys.test_copy.log|label",
+   "english": "What the updater did",
+   "text": "Was der Updater getan hat"
+  },
+  {
+   "key": "sys.field|sys.test_copy.message|label",
+   "english": "Result",
+   "text": "Ergebnis"
+  },
+  {
+   "key": "sys.field|sys.test_copy.name|label",
+   "english": "Name",
+   "text": "Name"
+  },
+  {
+   "key": "sys.field|sys.test_copy.requested_by|label",
+   "english": "Requested by",
+   "text": "Angefordert von"
+  },
+  {
+   "key": "sys.field|sys.test_copy.started|label",
+   "english": "Started",
+   "text": "Gestartet"
+  },
+  {
+   "key": "sys.field|sys.test_copy.state|choice:cancelled",
+   "english": "Cancelled",
+   "text": "Abgebrochen"
+  },
+  {
+   "key": "sys.field|sys.test_copy.state|choice:failed",
+   "english": "Failed",
+   "text": "Fehlgeschlagen"
+  },
+  {
+   "key": "sys.field|sys.test_copy.state|choice:making",
+   "english": "Being made",
+   "text": "Wird erstellt"
+  },
+  {
+   "key": "sys.field|sys.test_copy.state|choice:ready",
+   "english": "Ready",
+   "text": "Bereit"
+  },
+  {
+   "key": "sys.field|sys.test_copy.state|choice:requested",
+   "english": "Requested",
+   "text": "Angefordert"
+  },
+  {
+   "key": "sys.field|sys.test_copy.state|label",
+   "english": "State",
+   "text": "Status"
+  },
+  {
+   "key": "sys.field|sys.test_copy.until|label",
+   "english": "Until",
+   "text": "Bis"
+  },
+  {
    "key": "sys.field|sys.theme.cards|choice:outlined",
    "english": "Outlined",
    "text": "Umrandet"
@@ -4268,6 +4348,11 @@
    "text": "Tabelle"
   },
   {
+   "key": "sys.form_view|sys.test_copy|section:1",
+   "english": "Test copy",
+   "text": "Testkopie"
+  },
+  {
    "key": "sys.form_view|sys.theme|section:1",
    "english": "Theme",
    "text": "Design"
@@ -4703,6 +4788,11 @@
    "text": "Tabellen"
   },
   {
+   "key": "sys.list_view|sys.test_copy|label",
+   "english": "Test copies",
+   "text": "Testkopien"
+  },
+  {
    "key": "sys.list_view|sys.theme|label",
    "english": "Themes",
    "text": "Designs"
@@ -5013,6 +5103,16 @@
    "text": "Module und Daten"
   },
   {
+   "key": "sys.nav_item|sys.test_copies|label",
+   "english": "Test copies",
+   "text": "Testkopien"
+  },
+  {
+   "key": "sys.nav_item|sys.test_copies|section",
+   "english": "Automation",
+   "text": "Automatisierung"
+  },
+  {
    "key": "sys.nav_item|sys.themes|label",
    "english": "Themes",
    "text": "Designs"
@@ -5091,6 +5191,16 @@
    "key": "sys.notification_kind|sys.approval_decided|label",
    "english": "Your request is decided",
    "text": "Deine Anfrage ist entschieden"
+  },
+  {
+   "key": "sys.notification_kind|sys.copy_made|description",
+   "english": "A test copy asked for in the app is ready, or couldn't be made.",
+   "text": "Eine in der App angeforderte Testkopie ist bereit oder konnte nicht erstellt werden."
+  },
+  {
+   "key": "sys.notification_kind|sys.copy_made|label",
+   "english": "A test copy is made",
+   "text": "Eine Testkopie ist erstellt"
   },
   {
    "key": "sys.notification_kind|sys.event_failed|description",
@@ -5926,6 +6036,16 @@
    "key": "sys.table|sys.table|label_plural",
    "english": "Tables",
    "text": "Tabellen"
+  },
+  {
+   "key": "sys.table|sys.test_copy|label",
+   "english": "Test copy",
+   "text": "Testkopie"
+  },
+  {
+   "key": "sys.table|sys.test_copy|label_plural",
+   "english": "Test copies",
+   "text": "Testkopien"
   },
   {
    "key": "sys.table|sys.theme|label",

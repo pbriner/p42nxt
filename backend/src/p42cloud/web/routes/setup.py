@@ -15,6 +15,7 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
 from p42cloud.data import settings
+from p42cloud.kernel.config import Settings
 from p42cloud.kernel.context import EVERYTHING, Context, working_as
 from p42cloud.kernel.db import transaction
 from p42cloud.kernel.errors import Problem
@@ -70,6 +71,18 @@ async def installation(request: Request) -> dict[str, Any]:
         "setup_open": bool(services.settings.setup_code) and await is_open(services.engine),
         "test_installation": services.settings.environment != "production",
         "held": not outside_allowed(),
+        "copy": _copy(services.settings),
+    }
+
+
+def _copy(given: Settings) -> dict[str, str | None] | None:
+    """Where a test copy came from, for its banner; None on any other installation."""
+    if given.copy_of is None:
+        return None
+    return {
+        "of": given.copy_of,
+        "from": given.copy_from.isoformat() if given.copy_from else None,
+        "until": given.copy_until.isoformat() if given.copy_until else None,
     }
 
 

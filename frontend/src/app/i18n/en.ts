@@ -91,6 +91,7 @@ export const EN = {
   'bell.failed': "Notifications can't be loaded right now.",
   'silent.held': 'Test installation: messages and outside calls are held.',
   'silent.delivered': 'Test installation: messages and outside calls ARE delivered.',
+  'silent.copy': 'A test copy of {of}, from the backup of {from}, meant to go on {until}.',
   'stage.qa': 'QA',
   'stage.test': 'Test',
   'stage.development': 'Dev',

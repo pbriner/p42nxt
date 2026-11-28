@@ -1,6 +1,7 @@
 #!/bin/sh
 # The updater of an installation: carries out the updates administrators request in the app
-# (Platform, Available updates: Update now or Update tonight).
+# (Platform, Available updates: Update now or Update tonight), and makes the test copies they ask
+# for (Platform, Test copies), with deploy/clone.sh.
 #
 #   deploy/updater.sh <name>          every minute, for good (run as a service: updater-install.sh)
 #   deploy/updater.sh <name> --once   once, then stop
@@ -37,17 +38,18 @@ only_the_installation
 logs=$folder/updates
 mkdir -p "$logs"
 
-# The worker's command line (it's what knows the requests); waits while it restarts (exit 3 is the
-# app's own no, anything else means it can't be reached yet).
+# The worker's command line (it's what knows the requests): `p42cloud <arguments>`; waits while it
+# restarts (exit 3 is the app's own no, anything else means it can't be reached yet).
 # Its first argument is a file given as its input (each try reads it again).
 worker() {
     input=$1
     shift
     for _ in $(seq 1 60); do
-        docker compose exec -T worker p42cloud updater "$@" <"$input"
+        docker compose exec -T worker p42cloud "$@" <"$input"
         status=$?
         [ "$status" -eq 0 ] && return 0
-        [ "$status" -eq 3 ] && return 1  # the app answered: no
+        # The app answered no (3), or doesn't know the command (2: an older image).
+        [ "$status" -eq 3 ] || [ "$status" -eq 2 ] && return 1
         sleep 5  # the worker is restarting: once more
     done
     return 1
@@ -57,7 +59,7 @@ carry_out() {
     id=$1 target=$2 version=$3
     log=$logs/$id.log
     echo "$(date -u +%FT%TZ) $target $version: starting"
-    worker /dev/null start "$id" || { echo "  no longer waiting (cancelled?)"; return; }
+    worker /dev/null updater start "$id" || { echo "  no longer waiting (cancelled?)"; return; }
     if [ "$target" = "sys" ]; then
         "$here/update.sh" "$name" --version "$version" >"$log" 2>&1
         status=$?
@@ -79,7 +81,7 @@ carry_out() {
     fi
     echo "  $state"
     tail -c 20000 "$log" >"$log.tail"
-    worker "$log.tail" finish "$id" "$state" --message "$message" --backup "$backup"
+    worker "$log.tail" updater finish "$id" "$state" --message "$message" --backup "$backup"
     rm -f "$log.tail"
 }
 
@@ -88,11 +90,11 @@ carry_out_all() {
     id=$1
     log=$logs/$id.log
     echo "$(date -u +%FT%TZ) everything that fits: starting"
-    worker /dev/null start "$id" || { echo "  no longer waiting (cancelled?)"; return; }
+    worker /dev/null updater start "$id" || { echo "  no longer waiting (cancelled?)"; return; }
     : >"$log"
     backed_up= restart= state=succeeded message="Updated."
     while :; do
-        if ! next=$(worker /dev/null step "$id" 2>>"$log"); then
+        if ! next=$(worker /dev/null updater step "$id" 2>>"$log"); then
             state=failed message="The available updates couldn't be read: see what the updater did."
             break
         fi
@@ -126,7 +128,7 @@ carry_out_all() {
         else
             result=failed
         fi
-        worker /dev/null done "$id" "$result"
+        worker /dev/null updater done "$id" "$result"
         if [ "$result" != updated ]; then
             state=$result message="Stopped: $target $version failed."
             break
@@ -138,12 +140,37 @@ carry_out_all() {
     backup=$(sed -n 's/^Backing up the database to \(.*\) \.\.\.$/\1/p' "$log" | head -n 1)
     echo "  $state"
     tail -c 20000 "$log" >"$log.tail"
-    worker "$log.tail" finish "$id" "$state" --message "$message" --backup "$backup"
+    worker "$log.tail" updater finish "$id" "$state" --message "$message" --backup "$backup"
+    rm -f "$log.tail"
+}
+
+# A test copy asked for in the app, made with deploy/clone.sh.
+carry_out_copy() {
+    id=$1 copy=$2 until=$3 secrets=$4
+    log=$logs/copy-$id.log
+    echo "$(date -u +%FT%TZ) test copy $copy: starting"
+    worker /dev/null copy start "$id" || { echo "  no longer waiting (cancelled?)"; return; }
+    keep=
+    [ "$secrets" = keep ] && keep=--keep-secrets
+    # shellcheck disable=SC2086  # an option or nothing
+    "$here/clone.sh" "$name" "$copy" --until "$until" --request "$id" $keep >"$log" 2>&1
+    status=$?
+    address=$(sed -n 's/^  App: *//p' "$log" | tail -n 1)
+    backup=$(sed -n 's/^Making .*, a test copy of .*, from \(.*\) \.\.\.$/\1/p' "$log" | head -n 1)
+    if [ "$status" -eq 0 ]; then
+        state=ready message="Ready at $address, until $until."
+    else
+        state=failed message="The copy couldn't be made: see what the updater did."
+    fi
+    echo "  $state"
+    tail -c 20000 "$log" >"$log.tail"
+    worker "$log.tail" copy finish "$id" "$state" --message "$message" --backup "$backup" \
+        --address "$address"
     rm -f "$log.tail"
 }
 
 while :; do
-    due=$(worker /dev/null next 2>/dev/null)
+    due=$(worker /dev/null updater next 2>/dev/null)
     if [ -n "$due" ]; then
         # shellcheck disable=SC2086  # the ID, the target and the version, split on purpose
         set -- $due
@@ -152,6 +179,11 @@ while :; do
         else
             carry_out "$@"
         fi
+    fi
+    copy=$(worker /dev/null copy next 2>/dev/null)
+    if [ -n "$copy" ]; then
+        # shellcheck disable=SC2086  # the ID, the name, the end date and the secrets, split
+        carry_out_copy $copy
     fi
     [ -n "$once" ] && exit 0
     sleep 60

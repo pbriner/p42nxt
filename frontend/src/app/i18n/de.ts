@@ -93,6 +93,7 @@ export const DE: Record<TextKey, string> = {
   'bell.failed': 'Benachrichtigungen können gerade nicht geladen werden.',
   'silent.held': 'Testinstallation: Nachrichten und Aufrufe nach aussen werden zurückgehalten.',
   'silent.delivered': 'Testinstallation: Nachrichten und Aufrufe nach aussen WERDEN zugestellt.',
+  'silent.copy': 'Eine Testkopie von {of}, aus der Sicherung vom {from}, zu entfernen am {until}.',
   'stage.qa': 'QA',
   'stage.test': 'Test',
   'stage.development': 'Dev',

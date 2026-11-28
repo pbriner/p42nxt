@@ -1,0 +1,96 @@
+"""The command line's part in test copies, for deploy/clone.sh and the updater on the machine.
+
+p42cloud copy after [--keep-secrets]       in the copy, right after the backup is restored
+p42cloud copy record --name ... --until ... --backup ... --address ... [--keep-secrets]
+                                           on the live installation: a copy made by hand
+p42cloud copy next | start <id> | finish <id> <ready|failed> [--message --backup --address]
+                                           on the live installation: for the updater
+"""
+
+import argparse
+import sys
+import uuid
+from datetime import date
+
+from p42cloud.data.catalog import load_catalog
+from p42cloud.kernel.config import get_settings
+from p42cloud.kernel.context import Context, working_as
+from p42cloud.kernel.db import create_engine, owner_transaction
+from p42cloud.kernel.errors import Problem
+from p42cloud.modules.core import CORE
+from p42cloud.modules.install import compose as compose_modules
+from p42cloud.modules.registry import discover
+from p42cloud.services.test_copies import service as test_copies
+
+# The app's own "no": not 1, which is also Docker's when the worker is restarting.
+NO = 3
+
+
+def configure(copy: argparse.ArgumentParser) -> None:
+    copy.add_argument("copy_command", choices=["after", "record", "next", "start", "finish"])
+    copy.add_argument("copy", nargs="?", help="start, finish: the copy's record")
+    copy.add_argument("state", nargs="?", help="finish: ready or failed")
+    copy.add_argument("--keep-secrets", action="store_true")
+    copy.add_argument("--name", default="")
+    copy.add_argument("--until", type=date.fromisoformat)
+    copy.add_argument("--backup", default="")
+    copy.add_argument("--address", default="")
+    copy.add_argument("--message", default="")
+
+
+async def run(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    compose_modules([CORE, *discover(settings.modules_dir)])  # the notification kinds, among others
+    engine = create_engine(settings.owner_database_url)
+    command: str = args.copy_command
+    try:
+        with working_as(Context(channel="cli:copy")):
+            async with owner_transaction(engine) as conn:
+                if command == "after":
+                    if settings.copy_of is None:
+                        print("This isn't a test copy (P42_COPY_OF isn't set).", file=sys.stderr)
+                        return 2
+                    catalog = await load_catalog(conn)
+                    print(
+                        await test_copies.after_copying(
+                            conn, catalog, keep_secrets=args.keep_secrets
+                        )
+                    )
+                elif command == "record":
+                    if args.until is None:
+                        print("Say until when (--until).", file=sys.stderr)
+                        return 2
+                    await test_copies.record(
+                        conn,
+                        name=args.name,
+                        until=args.until,
+                        keep_secrets=args.keep_secrets,
+                        backup=args.backup,
+                        address=args.address,
+                    )
+                elif command == "next":
+                    found = await test_copies.due(conn)
+                    if found:
+                        secrets = "keep" if found["keep_secrets"] else "clear"
+                        print(found["sys_id"], found["name"], found["until"], secrets)
+                elif args.copy is None:
+                    print("Name the copy's record.", file=sys.stderr)
+                    return 2
+                elif command == "start":
+                    return 0 if await test_copies.start(conn, uuid.UUID(args.copy)) else NO
+                else:
+                    await test_copies.finish(
+                        conn,
+                        uuid.UUID(args.copy),
+                        state=args.state or "",
+                        message=args.message,
+                        backup=args.backup or None,
+                        address=args.address or None,
+                        log=sys.stdin.read() if not sys.stdin.isatty() else "",
+                    )
+    except Problem as problem:
+        print(f"{problem.title} {problem.detail or ''}".strip(), file=sys.stderr)
+        return NO
+    finally:
+        await engine.dispose()
+    return 0

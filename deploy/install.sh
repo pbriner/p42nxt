@@ -53,31 +53,19 @@ if [ -e "$folder" ]; then
     echo "An installation named $name exists already ($folder). Nothing changed." >&2
     exit 1
 fi
-# Docker may know the name from another installation whose folder is elsewhere (or another
-# tool using the same names): starting ours would take over its containers and its data.
-label=com.docker.compose.project=$project
-if [ -n "$(docker ps -aq --filter "label=$label")$(docker volume ls -q --filter "label=$label")" ]; then
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/lib.sh"
+if project_taken "$project"; then
     echo "Docker already has containers or data named $project. Choose another name." >&2
     echo "Nothing changed." >&2
     exit 1
 fi
-
-# The first free port on this machine from 8080 on (other installations may run here too).
-port=${P42_PORT:-}
-if [ -z "$port" ]; then
-    for candidate in $(seq 8080 8180); do
-        if ! (exec 3<>"/dev/tcp/127.0.0.1/$candidate") 2>/dev/null; then
-            port=$candidate
-            break
-        fi
-    done
-fi
+port=$(free_port)
 if [ -z "$port" ]; then
     echo "No free port between 8080 and 8180; set P42_PORT. Nothing changed." >&2
     exit 1
 fi
 
-here=$(cd "$(dirname "$0")" && pwd)
 umask 077
 mkdir -p "$folder" "$backups"
 cp "$here/compose.yml" "$folder/compose.yml"
@@ -100,7 +88,6 @@ P42_GID=$(id -g)
 EOF
 
 cd "$folder"
-. "$here/lib.sh"
 only_the_installation  # read above already; from here on only .env counts
 echo "Starting the database of $name ..."
 docker compose up -d --wait postgres
@@ -114,13 +101,7 @@ echo "Checking that it's safe ..."
 docker compose run --rm check
 echo "Starting the app and its worker ..."
 docker compose up -d web worker
-for _ in $(seq 1 60); do
-    if curl -fsS "http://127.0.0.1:$port/api/v1/health" >/dev/null 2>&1; then
-        break
-    fi
-    sleep 1
-done
-if ! curl -fsS "http://127.0.0.1:$port/api/v1/health" >/dev/null; then
+if ! wait_for_app "$port"; then
     echo "The app didn't start; see: docker compose --project-directory $folder logs web" >&2
     exit 1
 fi

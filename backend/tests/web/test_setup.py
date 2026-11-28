@@ -99,6 +99,7 @@ async def test_the_installer_is_open_once_and_only_with_its_code(fresh: Settings
         "setup_open": True,
         "test_installation": True,
         "held": True,  # a test installation holds what goes outside unless turned on
+        "copy": None,
     }
     assert any(m["id"] == "sys" and m["required"] for m in modules)
     assert (wrong.status_code, wrong.json()["code"]) == (403, "wrong_setup_code")
@@ -113,6 +114,7 @@ async def test_the_installer_is_open_once_and_only_with_its_code(fresh: Settings
         "setup_open": False,
         "test_installation": True,
         "held": True,
+        "copy": None,
     }
     assert closed.status_code == 409
     assert machine == {"backup_folder": "", "release_address": ""}

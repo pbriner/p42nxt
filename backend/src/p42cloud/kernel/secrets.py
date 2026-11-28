@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 _VERSION = "v1"
+SEALED = f"{_VERSION}:"  # how every sealed value starts (a hash or plain text doesn't)
 _KEY_BYTES = 32
 _NONCE_BYTES = 12
 

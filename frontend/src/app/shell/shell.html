@@ -70,6 +70,9 @@
           installation.held() ? 'pause_circle' : 'campaign'
         }}</span>
         <span>{{ installation.held() ? i18n.t('silent.held') : i18n.t('silent.delivered') }}</span>
+        @if (copyText(); as said) {
+          <span class="copy">{{ said }}</span>
+        }
       </div>
     }
     <app-announcements />
