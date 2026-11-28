@@ -28,11 +28,17 @@ export interface ActionAnswer {
   go: 'stay' | 'list';
 }
 
+export interface ListAnswer {
+  message: string | null;
+  go: 'stay' | 'list';
+}
+
 export interface ManyAnswer {
   results: (ActionAnswer & { ok: boolean; title?: string; detail?: string | null })[];
 }
 
-/** The actions of a table, and running them; whether one applies comes with each record. */
+/** The actions of a table, and running them; whether one applies comes with each record, and
+ * whether a list action (above the list) does comes with the list. */
 @Injectable({ providedIn: 'root' })
 export class Actions {
   private readonly api = inject(Api);
@@ -80,6 +86,12 @@ export class Actions {
       ids,
       inputs,
     });
+    return data;
+  }
+
+  /** A list action, once, on the table. */
+  async runOnList(table: string, name: string): Promise<ListAnswer> {
+    const { data } = await this.api.post<ListAnswer>(`${path(table)}/list-action/${name}`, {});
     return data;
   }
 }

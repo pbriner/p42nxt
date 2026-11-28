@@ -21,6 +21,7 @@ from p42cloud.sdk import (
     Item,
     Job,
     JobRun,
+    ListRun,
     ListView,
     Module,
     Problem,
@@ -118,6 +119,13 @@ async def _sign(run: ActionRun) -> ActionResult:
     return ActionResult(message=f"Signed by {run.inputs['signature']}.")
 
 
+async def _count(run: ListRun) -> ActionResult:
+    """Says how many greetings the person sees: an action above the list, on the whole table."""
+    found = await Client(run.records).list("hello.greeting", limit=1)
+    about = "" if found["total_exact"] else "more than "
+    return ActionResult(message=f"You see {about}{found['total']} greetings.")
+
+
 LANGUAGES = {"en": "English", "de": "German", "fr": "French"}
 
 
@@ -163,7 +171,7 @@ module = Module(
     name="Hello",
     publisher="p42",
     version=package_version("p42cloud-hello"),
-    depends_on={"sys": ">=0.40,<1"},
+    depends_on={"sys": ">=0.55,<1"},
     tables=(GREETING,),
     roles=(USER, KEEPER),
     hooks=(TableHook("hello.greeting", before=_before_saving),),
@@ -211,6 +219,15 @@ module = Module(
             confirm="Add your signature to the greeting?",
             inputs=(ActionInput("signature", "Signature", options={"max_length": 40}),),
             handler=_sign,
+        ),
+        UIAction(
+            "count",
+            "hello.greeting",
+            "Count",
+            places=("list_top",),
+            icon="tag",
+            operation="read",
+            on_list=_count,
         ),
     ),
     rules=(

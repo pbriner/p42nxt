@@ -3573,6 +3573,11 @@
    "text": "Status"
   },
   {
+   "key": "sys.field|sys.update_request.steps|label",
+   "english": "Steps",
+   "text": "Schritte"
+  },
+  {
    "key": "sys.field|sys.update_request.target_ref|label",
    "english": "Module",
    "text": "Modul"
@@ -6096,6 +6101,21 @@
    "key": "sys.ui_action|sys.try_again|label",
    "english": "Try again",
    "text": "Erneut versuchen"
+  },
+  {
+   "key": "sys.ui_action|sys.update_all_tonight|label",
+   "english": "Update all tonight",
+   "text": "Heute Nacht alle aktualisieren"
+  },
+  {
+   "key": "sys.ui_action|sys.update_all|confirm",
+   "english": "Update everything that fits now? A backup is made first; the app is unavailable for a few minutes.",
+   "text": "Jetzt alles aktualisieren, was passt? Zuerst wird eine Sicherung erstellt; die App ist einige Minuten nicht erreichbar."
+  },
+  {
+   "key": "sys.ui_action|sys.update_all|label",
+   "english": "Update all",
+   "text": "Alle aktualisieren"
   },
   {
    "key": "sys.ui_action|sys.update_now|confirm",

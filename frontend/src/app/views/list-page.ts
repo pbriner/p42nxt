@@ -46,6 +46,8 @@ interface Page {
   next: string | null;
   total: number | null;
   total_exact: boolean;
+  /** The list actions (buttons above the list) that apply now. */
+  actions?: string[];
 }
 
 interface AggregateAnswer {
@@ -835,6 +837,20 @@ export class ListPage {
 
   private offers(row: Row, action: ActionDef): boolean {
     return ((row['_actions'] as string[] | undefined) ?? []).includes(action.name);
+  }
+
+  /** The buttons above the list: list actions that apply now. */
+  protected readonly listActions = computed(() => {
+    const applying = this.page()?.actions ?? [];
+    return this.actionDefs().filter(
+      (a) => a.places.includes('list_top') && applying.includes(a.name),
+    );
+  });
+
+  protected async actOnList(action: ActionDef): Promise<void> {
+    if (await this.runner.onList(action)) {
+      await this.load();
+    }
   }
 
   protected rowActions(row: Row): ActionDef[] {

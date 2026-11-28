@@ -3,6 +3,7 @@
 from p42cloud.data.declarations import Table
 from p42cloud.data.types.choice import Choice
 from p42cloud.data.types.datetime import DateTime
+from p42cloud.data.types.json import Json
 from p42cloud.data.types.reference import Reference
 from p42cloud.data.types.string import String
 from p42cloud.data.types.text import Text
@@ -16,15 +17,16 @@ STATES = {
     "cancelled": "Cancelled",
 }
 OPEN = ("requested", "running")
+ALL = "all"  # the target that updates the core and every module, whatever fits
 
 UPDATE_REQUEST = Table(
     "update_request",
     "Update",
     {
-        # The core (sys) or a module, by its name, and linked to its record.
+        # The core (sys) or a module, by its name, and linked to its record; or "all".
         "target": String("Module name", max_length=16, required=True),
         "target_ref": Reference("Module", "sys.module", key="target"),
-        "version": String("To version", max_length=40, required=True),
+        "version": String("To version", max_length=40),  # none for "all": the newest that fit
         "not_before": DateTime("Not before", required=True),
         "state": Choice(
             "State",
@@ -46,6 +48,8 @@ UPDATE_REQUEST = Table(
         "message": Text("Result", read_only=True),
         "backup": String("Backup made before", max_length=500, read_only=True),
         "log": Text("What the updater did", read_only=True),
+        # "all": [{"target", "from", "to", "result", "why"}], in the order they were done
+        "steps": Json("Steps", read_only=True),
     },
     label_plural="Updates",
     display="target",

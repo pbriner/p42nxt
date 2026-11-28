@@ -499,6 +499,18 @@
      "required": false
     }
    ],
+   "list_action": [
+    {
+     "kind": "POSITIONAL_OR_KEYWORD",
+     "name": "table",
+     "required": true
+    },
+    {
+     "kind": "POSITIONAL_OR_KEYWORD",
+     "name": "name",
+     "required": true
+    }
+   ],
    "notify": [
     {
      "kind": "POSITIONAL_OR_KEYWORD",
@@ -1258,6 +1270,26 @@
     "kind": "VAR_KEYWORD",
     "name": "common",
     "required": false
+   }
+  ]
+ },
+ "ListRun": {
+  "methods": {},
+  "params": [
+   {
+    "kind": "POSITIONAL_OR_KEYWORD",
+    "name": "records",
+    "required": true
+   },
+   {
+    "kind": "POSITIONAL_OR_KEYWORD",
+    "name": "table",
+    "required": true
+   },
+   {
+    "kind": "POSITIONAL_OR_KEYWORD",
+    "name": "inputs",
+    "required": true
    }
   ]
  },
@@ -2340,6 +2372,11 @@
    {
     "kind": "POSITIONAL_OR_KEYWORD",
     "name": "go",
+    "required": false
+   },
+   {
+    "kind": "POSITIONAL_OR_KEYWORD",
+    "name": "on_list",
     "required": false
    }
   ]

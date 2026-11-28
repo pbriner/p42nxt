@@ -9,13 +9,17 @@ from p42cloud.data.catalog import load_catalog
 from p42cloud.kernel.context import Context, working_as
 from p42cloud.kernel.db import owner_transaction
 from p42cloud.kernel.errors import Problem
-from p42cloud.ui.actions.models import ActionInput, ActionResult, ActionRun, UIAction
+from p42cloud.ui.actions.models import ActionInput, ActionResult, ActionRun, ListRun, UIAction
 from p42cloud.ui.actions.service import write_actions
 from p42cloud.ui.rules.models import FormRule
 from p42cloud.ui.rules.service import write_rules
 
 
 async def _nothing(run: ActionRun) -> ActionResult:
+    return ActionResult()
+
+
+async def _all(run: ListRun) -> ActionResult:
     return ActionResult()
 
 
@@ -42,6 +46,24 @@ async def _nothing(run: ActionRun) -> ActionResult:
             "bad_input",
         ),
         (UIAction("x", "hello.greeting", "X", set={"pinned": True}), "unknown_table"),
+        # A list action is above the list alone, and runs its list code.
+        (UIAction("x", "sys.person", "X", places=("list_top",), handler=_nothing), "list_action"),
+        (
+            UIAction("x", "sys.person", "X", places=("list_top", "list_row"), on_list=_all),
+            "list_action",
+        ),
+        (
+            UIAction(
+                "x",
+                "sys.person",
+                "X",
+                places=("list_top",),
+                on_list=_all,
+                inputs=(ActionInput("n", "N"),),
+            ),
+            "list_action",
+        ),
+        (UIAction("x", "sys.person", "X", on_list=_all), "list_action"),
     ],
 )
 async def test_actions_are_checked(owner_engine: AsyncEngine, action: UIAction, code: str) -> None:

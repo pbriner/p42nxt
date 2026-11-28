@@ -474,7 +474,7 @@
   },
   "info": {
     "title": "P42cloud",
-    "version": "0.54.0"
+    "version": "0.55.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2884,6 +2884,69 @@
         "summary": "Export Records",
         "tags": [
           "records"
+        ]
+      }
+    },
+    "/api/v1/{module}/{table}/list-action/{name}": {
+      "post": {
+        "description": "Runs a list action once, on the table (a button above the list): a message, and where to\ngo next. Which ones apply comes with the list, as `actions`.",
+        "operationId": "run_list_action_api_v1__module___table__list_action__name__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "module",
+            "required": true,
+            "schema": {
+              "title": "Module",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "table",
+            "required": true,
+            "schema": {
+              "title": "Table",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Run List Action Api V1  Module   Table  List Action  Name  Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run List Action",
+        "tags": [
+          "actions"
         ]
       }
     },

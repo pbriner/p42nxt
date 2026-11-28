@@ -117,17 +117,25 @@ async def refresh(
     return found
 
 
-async def check_updates(run: JobRun) -> str:
-    """The daily check: the registry's index through the safe client, only to its own host."""
-    conn = run.records.conn
+async def check_now(conn: AsyncConnection) -> list[releases.Update] | None:
+    """The check, in this transaction: the registry's index through the safe client, only to its
+    own host. None when no release address is set."""
     found_address = await value(conn, installation.RELEASE_ADDRESS.name)
     registry = str(found_address or "") or get_settings().registry_url
     if registry is None:
-        return "No release address is set (Settings): nothing to check."
+        return None
     async with safe_client(allowed_hosts=hosts_for(registry)) as http:
         index = await fetch_index(http, registry)
     found = await _offers(conn, index)
     await _write(conn, found)
+    return found
+
+
+async def check_updates(run: JobRun) -> str:
+    """The daily check."""
+    found = await check_now(run.records.conn)
+    if found is None:
+        return "No release address is set (Settings): nothing to check."
     new = sum(1 for u in found if not u.installed)
     security = sum(1 for u in found if u.security)
     if not found:

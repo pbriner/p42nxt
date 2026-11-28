@@ -10,9 +10,10 @@ one update at a time.
 """
 
 import contextlib
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
@@ -24,7 +25,7 @@ from p42cloud.kernel.errors import Problem
 from p42cloud.security.access.guards import recently_verified
 from p42cloud.services.announcements import service as announcements
 from p42cloud.services.notifications.service import send
-from p42cloud.services.update_requests.models import OPEN
+from p42cloud.services.update_requests.models import ALL, OPEN
 
 MAX_LOG = 20_000  # characters of the updater's log kept with a request
 NIGHT_HOUR = 3  # "tonight": 03:00 in the installation's time zone
@@ -57,6 +58,17 @@ async def _check_offered(conn: AsyncConnection, target: str, version: str) -> No
         )
 
 
+async def _anything_fits(conn: AsyncConnection) -> bool:
+    return bool(
+        await conn.scalar(
+            text(
+                "SELECT true FROM sys.module_update"
+                " WHERE fits AND kind <> 'new' AND deleted IS NULL LIMIT 1"
+            )
+        )
+    )
+
+
 async def _check_request(change: Change) -> None:
     """Administrators ask, with the second factor again; one update at a time; afterwards, a
     request can only be cancelled before it starts. The updater reports through the command
@@ -69,9 +81,16 @@ async def _check_request(change: Change) -> None:
         unknown = set(change.sent) - {"target", "version", "not_before"}
         if unknown:
             raise Problem(409, "set_by_updater", "Only what to update, to which version, and when.")
-        await _check_offered(
-            conn, str(change.values.get("target")), str(change.values.get("version"))
-        )
+        target, version = change.values.get("target"), change.values.get("version")
+        if target == ALL:
+            if version:
+                raise Problem(409, "no_version", "Updating everything takes no version.")
+            if not await _anything_fits(conn):
+                raise Problem(409, "nothing_to_update", "There's no update that fits now.")
+        elif not version:
+            raise Problem(409, "no_version", "Say which version to update to.")
+        else:
+            await _check_offered(conn, str(target), str(version))
         busy = await conn.scalar(
             text("SELECT true FROM sys.update_request WHERE state = ANY(:o) AND deleted IS NULL"),
             {"o": list(OPEN)},
@@ -185,11 +204,20 @@ async def finish(  # noqa: PLR0913 - how it went, in full
     if found is None:
         raise Problem(409, "not_running", "That update isn't running.")
     await announcements.end(conn, request_id)
-    what = "The core" if found.target == "sys" else found.target
+    if found.target == ALL:
+        what = "everything that fit"
+        summary = await _summary(conn, request_id)
+        message = f"{message} {summary}".strip()
+        await conn.execute(
+            text("UPDATE sys.update_request SET message = :m WHERE sys_id = :i"),
+            {"m": message[:2000], "i": request_id},
+        )
+    else:
+        what = f"{'The core' if found.target == 'sys' else found.target} {found.version}"
     title = {
-        "succeeded": f"Updated: {what} {found.version}",
-        "put_back": f"Update failed, version before put back: {what} {found.version}",
-        "failed": f"Update failed: {what} {found.version}",
+        "succeeded": f"Updated: {what}",
+        "put_back": f"Update failed, version before put back: {what}",
+        "failed": f"Update failed: {what}",
     }[state]
     # The result is what counts: a notice that can't be sent doesn't undo it.
     with contextlib.suppress(Problem):
@@ -203,3 +231,104 @@ async def finish(  # noqa: PLR0913 - how it went, in full
             link=f"/form/sys.update_request/{request_id}",
             severity="info" if state == "succeeded" else "error",
         )
+
+
+# ---- updating everything, one step at a time ----
+
+RESULTS = ("updated", "put_back", "failed")
+SAID = {
+    "running": "started",
+    "updated": "updated",
+    "put_back": "failed, version before put back",
+    "failed": "failed",
+}
+
+
+async def _steps(conn: AsyncConnection, request_id: uuid.UUID) -> list[dict[str, Any]]:
+    found = (
+        await conn.execute(
+            text("SELECT target, state, steps FROM sys.update_request WHERE sys_id = :i"),
+            {"i": request_id},
+        )
+    ).first()
+    if found is None or found.target != ALL or found.state != "running":
+        raise Problem(409, "not_running", "That isn't a running update of everything.")
+    return list(found.steps or [])
+
+
+async def _keep(conn: AsyncConnection, request_id: uuid.UUID, steps: list[dict[str, Any]]) -> None:
+    await conn.execute(
+        text("UPDATE sys.update_request SET steps = CAST(:s AS jsonb) WHERE sys_id = :i"),
+        {"s": json.dumps(steps), "i": request_id},
+    )
+
+
+async def next_step(conn: AsyncConnection, request_id: uuid.UUID) -> tuple[str, str] | None:
+    """The next update of everything, from the available updates just checked: the core first,
+    then any module that fits now (one that needs another's update fits once that's done, so
+    they come in dependency order). Each is tried once. None when nothing more fits; what
+    doesn't is noted as skipped, with what it needs."""
+    steps = await _steps(conn, request_id)
+    tried = {str(s["target"]) for s in steps}
+    rows = (
+        await conn.execute(
+            text(
+                "SELECT module, installed, available, fits, needs FROM sys.module_update"
+                " WHERE kind <> 'new' AND deleted IS NULL"
+                " ORDER BY module <> 'sys', kind <> 'security', module"
+            )
+        )
+    ).all()
+    waiting = [r for r in rows if r.module not in tried]
+    chosen = next((r for r in waiting if r.fits), None)
+    if chosen is None:
+        steps += [
+            {
+                "target": r.module,
+                "from": r.installed,
+                "to": r.available,
+                "result": "skipped",
+                "why": r.needs,
+            }
+            for r in waiting
+        ]
+        await _keep(conn, request_id, steps)
+        return None
+    steps.append(
+        {
+            "target": chosen.module,
+            "from": chosen.installed,
+            "to": chosen.available,
+            "result": "running",
+        }
+    )
+    await _keep(conn, request_id, steps)
+    return str(chosen.module), str(chosen.available)
+
+
+async def step_done(conn: AsyncConnection, request_id: uuid.UUID, result: str) -> None:
+    """How the step just carried out went."""
+    if result not in RESULTS:
+        raise Problem(422, "validation", f"The result is one of {', '.join(RESULTS)}.")
+    steps = await _steps(conn, request_id)
+    if not steps or steps[-1]["result"] != "running":
+        raise Problem(409, "no_step", "No step of this update is running.")
+    steps[-1]["result"] = result
+    await _keep(conn, request_id, steps)
+
+
+async def _summary(conn: AsyncConnection, request_id: uuid.UUID) -> str:
+    found = await conn.scalar(
+        text("SELECT steps FROM sys.update_request WHERE sys_id = :i"), {"i": request_id}
+    )
+    steps = cast(list[dict[str, Any]], found or [])
+    done = [
+        f"{s['target']} {s['from']} → {s['to']} ({SAID[s['result']]})"
+        for s in steps
+        if s["result"] != "skipped"
+    ]
+    skipped = [f"{s['target']} {s['to']} ({s['why']})" for s in steps if s["result"] == "skipped"]
+    said = [f"{'; '.join(done)}." if done else "Nothing was updated."]
+    if skipped:
+        said.append(f"Skipped: {'; '.join(skipped)}.")
+    return " ".join(said)

@@ -141,6 +141,17 @@ async def test_signing_runs_the_modules_code_with_its_input(
     assert done["message"] == "Signed by Anna." and seen["text"] == "Hi — Anna"
 
 
+async def test_count_is_a_button_above_the_list(as_system: Acting, as_person: Acting) -> None:
+    (anna,) = await _greeters(as_system, "Anna")
+    async with as_person(anna) as client:
+        await client.create("hello.greeting", {"text": "Hi"})
+        done = await client.list_action("hello.greeting", "hello.count")
+        with pytest.raises(Problem) as not_on_list:
+            await client.list_action("hello.greeting", "hello.pin")
+    assert str(done["message"]).startswith("You see ")
+    assert not_on_list.value.code == "not_available"
+
+
 async def test_a_team_greeting_needs_its_team(as_system: Acting, as_person: Acting) -> None:
     (anna,) = await _greeters(as_system, "Anna")
     async with as_system() as client:
