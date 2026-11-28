@@ -58,7 +58,7 @@ from p42cloud.services.jobs.models import Job, JobRun, Schedule
 from p42cloud.services.notifications.models import NotificationKind
 from p42cloud.services.routes.models import Route, RouteRequest
 from p42cloud.services.states.models import Flow, Transition
-from p42cloud.ui.actions.models import ActionInput, ActionResult, ActionRun, UIAction
+from p42cloud.ui.actions.models import ActionInput, ActionResult, ActionRun, ListRun, UIAction
 from p42cloud.ui.forms.models import FormSection, FormView, RelatedList
 from p42cloud.ui.navigation.models import Item, Section
 from p42cloud.ui.rules.models import FormRule
@@ -105,6 +105,7 @@ __all__ = [
     "Job",
     "JobRun",
     "Json",
+    "ListRun",
     "ListView",
     "Markdown",
     "Migration",

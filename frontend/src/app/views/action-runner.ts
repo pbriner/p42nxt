@@ -84,4 +84,23 @@ export class ActionRunner {
     }
     return true;
   }
+
+  /** A list action (above the list): true if it ran. */
+  async onList(action: ActionDef): Promise<boolean> {
+    if ((await this.ask(action)) === null) {
+      return false;
+    }
+    try {
+      const answer = await this.actions.runOnList(action.table, action.name);
+      this.snack.open(
+        answer.message ?? this.i18n.t('action.done', { label: this.label(action) }),
+        undefined,
+        { duration: 3000 },
+      );
+      return true;
+    } catch (error) {
+      this.snack.open(describe(error), this.i18n.t('common.close'));
+      return false;
+    }
+  }
 }

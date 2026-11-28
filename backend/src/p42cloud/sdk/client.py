@@ -34,7 +34,7 @@ from p42cloud.services.currencies.service import convert
 from p42cloud.services.events.outbox import publish
 from p42cloud.services.notifications.service import send
 from p42cloud.services.routes.models import RouteRequest
-from p42cloud.ui.actions.service import run
+from p42cloud.ui.actions.service import run, run_on_list
 
 type Json = dict[str, Any]
 
@@ -115,6 +115,10 @@ class Client:
     ) -> Json:
         """Runs a UI action on a record, checked as over HTTP: a message, where to go next."""
         return await run(self._records, table, name, self._id(sys_id), given=inputs or {})
+
+    async def list_action(self, table: str, name: str) -> Json:
+        """Runs a list action (a button above the list) on the table, checked as over HTTP."""
+        return await run_on_list(self._records, table, name)
 
     async def setting(self, name: str) -> Any:
         """A setting's value (its default if never changed): public settings, or any the caller

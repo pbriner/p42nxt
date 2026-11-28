@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from p42cloud.data import installation
 from p42cloud.data.audit import Anchor, missing_months, verify_chain
@@ -38,7 +38,7 @@ from p42cloud.modules.install_package import Source, install_package
 from p42cloud.modules.lifecycle import remove, switch_off, switch_on
 from p42cloud.modules.packages import hosts_for
 from p42cloud.modules.registry import discover
-from p42cloud.modules.updates import refresh
+from p42cloud.modules.updates import check_now, refresh
 from p42cloud.security.sign_in.credentials import NewKey
 from p42cloud.security.sign_in.first_admin import create_first_admin
 from p42cloud.security.sign_in.recovery import operator_token, reset_second_factor
@@ -283,6 +283,21 @@ async def _backup_folder(new: str | None) -> int:
 UPDATER_NO = 3
 
 
+async def _updater_step(
+    conn: AsyncConnection, command: str, request: uuid.UUID, result: str | None
+) -> None:
+    """Updating everything: the next step (printed), or how the step just done went."""
+    if command == "done":
+        await update_requests.step_done(conn, request, result or "")
+        return
+    # What fits changes with every step (a module may need the one before): checked again first.
+    if await check_now(conn) is None:
+        raise Problem(409, "no_registry", "No release address is set.")
+    step = await update_requests.next_step(conn, request)
+    if step:
+        print(*step)
+
+
 async def _updater(
     command: str, request: str | None, state: str | None, extra: dict[str, str]
 ) -> int:
@@ -296,7 +311,8 @@ async def _updater(
                 if command == "next":
                     found = await update_requests.due(conn)
                     if found:
-                        print(found["sys_id"], found["target"], found["version"])
+                        # "-": updating everything names no version
+                        print(found["sys_id"], found["target"], found["version"] or "-")
                     return 0
                 if request is None:
                     print("Name the request.", file=sys.stderr)
@@ -304,6 +320,9 @@ async def _updater(
                 if command == "start":
                     started = await update_requests.start(conn, uuid.UUID(request))
                     return 0 if started else UPDATER_NO
+                if command in ("step", "done"):
+                    await _updater_step(conn, command, uuid.UUID(request), state)
+                    return 0
                 await update_requests.finish(
                     conn,
                     uuid.UUID(request),
@@ -342,9 +361,13 @@ def main(argv: list[str] | None = None) -> int:
         "--file", type=Path, help="install or update: a package file, next to its .sig file"
     )
     updater = commands.add_parser("updater", help="for the updater service on the machine")
-    updater.add_argument("updater_command", choices=["next", "start", "finish"])
+    updater.add_argument("updater_command", choices=["next", "start", "step", "done", "finish"])
     updater.add_argument("request", nargs="?")
-    updater.add_argument("state", nargs="?", help="finish: succeeded, put_back or failed")
+    updater.add_argument(
+        "state",
+        nargs="?",
+        help="finish: succeeded, put_back or failed; done (a step): updated, put_back or failed",
+    )
     updater.add_argument("--message", default="")
     updater.add_argument("--backup", default="")
     backup = commands.add_parser("backup", help="the backup folder (a setting)")

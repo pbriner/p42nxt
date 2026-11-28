@@ -11,8 +11,9 @@ from p42cloud.security.access.manifest import ADMINISTRATORS
 from p42cloud.services.connections.service import check
 from p42cloud.services.events.service import try_again
 from p42cloud.services.jobs.service import queue
+from p42cloud.services.update_requests.models import ALL
 from p42cloud.services.update_requests.service import tonight
-from p42cloud.ui.actions.models import UI_ACTION, ActionResult, ActionRun, UIAction
+from p42cloud.ui.actions.models import UI_ACTION, ActionResult, ActionRun, ListRun, UIAction
 from p42cloud.ui.favorites import models as favorites
 from p42cloud.ui.forms import layouts
 from p42cloud.ui.forms.models import FORM_VIEW, FormSection, FormView
@@ -85,7 +86,8 @@ VIEWS = (
     ),
     ListView(
         "sys.update_request",
-        ("target_ref", "version", "state", "not_before", "requested_by", "finished"),
+        # The name, not the link: "all" names no one module.
+        ("target", "version", "state", "not_before", "requested_by", "finished"),
         sort=("-created",),
         searchable=False,
     ),
@@ -417,6 +419,26 @@ async def _update(run: ActionRun, *, at_night: bool) -> ActionResult:
     )
 
 
+async def _update_all(run: ListRun, *, at_night: bool) -> ActionResult:
+    """One request for everything that fits: the updater does the core first, then each module
+    that fits, with one backup, and stops at the first failure."""
+    zone = str(await value(run.records.conn, "sys.time_zone") or "UTC")
+    when = tonight(zone) if at_night else datetime.now(UTC)
+    await run.records.create("sys.update_request", {"target": ALL, "not_before": when})
+    said = f"tonight at {when.astimezone(ZoneInfo(zone)):%H:%M}" if at_night else "now"
+    return ActionResult(
+        message=f"Requested {said}: the updater on the machine starts it. Follow it under Updates."
+    )
+
+
+async def _update_all_now(run: ListRun) -> ActionResult:
+    return await _update_all(run, at_night=False)
+
+
+async def _update_all_tonight(run: ListRun) -> ActionResult:
+    return await _update_all(run, at_night=True)
+
+
 async def _update_now(run: ActionRun) -> ActionResult:
     return await _update(run, at_night=False)
 
@@ -544,6 +566,30 @@ ACTIONS = (
         second_factor=True,
         confirm="Update now? A backup is made first; the app is unavailable for a few minutes.",
         handler=_update_now,
+    ),
+    UIAction(
+        "update_all",
+        "sys.module_update",
+        "Update all",
+        places=("list_top",),
+        icon="system_update_alt",
+        operation="read",
+        condition=AN_UPDATE,
+        second_factor=True,
+        confirm="Update everything that fits now? A backup is made first; the app is unavailable"
+        " for a few minutes.",
+        on_list=_update_all_now,
+    ),
+    UIAction(
+        "update_all_tonight",
+        "sys.module_update",
+        "Update all tonight",
+        places=("list_top",),
+        icon="bedtime",
+        operation="read",
+        condition=AN_UPDATE,
+        second_factor=True,
+        on_list=_update_all_tonight,
     ),
     UIAction(
         "update_tonight",

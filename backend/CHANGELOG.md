@@ -2,6 +2,21 @@
 
 The core (`sys`): the engine and the platform's own features.
 
+## 0.55.0
+
+- **Update all**: under Platform → Available updates, **Update all** and **Update all tonight**
+  above the list bring the core and every installed module up to date in one request, when at
+  least one update fits. The updater does the core first, then each module that fits now (so in
+  dependency order), with one backup and one restart, and stops at the first failure. The
+  request lists each step, and what was skipped with what it needs. It needs the updater from
+  this release (`deploy/updater.sh`).
+- **Buttons above a list**: a UI action placed `list_top` acts on the whole table rather than
+  one record. It shows while a record the person may act on meets its condition, and runs the
+  module's code (`on_list`, given a `ListRun`). A list now carries `actions`, the ones that
+  apply; `POST /api/v1/<module>/<table>/list-action/<name>` runs one, and so does
+  `client.list_action(...)`.
+- The Updates list shows the module's name, so a request for everything shows "all".
+
 ## 0.54.0
 
 - **Silent mode**: an installation that isn't production holds Telegram messages, outside calls

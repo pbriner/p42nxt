@@ -102,7 +102,7 @@ UIAction("pin", "hello.greeting", "Pin",
 
 | Part | Meaning |
 |---|---|
-| `places` | `form_button`, `form_menu` (the form's ⋮), `list_bulk` (on chosen records), `list_row` (a record's right-click menu) |
+| `places` | `form_button`, `form_menu` (the form's ⋮), `list_bulk` (on chosen records), `list_row` (a record's right-click menu), or `list_top` alone (a button above the list, see below) |
 | `operation` | What the person must be allowed to do with the record: `write` (default), `delete` or `read` |
 | `condition` | When it's offered, in the filter language (`status = draft`, `assigned_to = @me`) |
 | `confirm` | A question asked first |
@@ -117,6 +117,18 @@ holds). Running one is `POST /api/v1/<module>/<table>/<id>/action/<name>` (with 
 optionally), or `POST /api/v1/<module>/<table>/action/<name>` with `ids` for several, each on
 its own with a result per record. The server checks everything again; the work and its audit
 entry happen together. Modules run actions with the SDK client's `action()`.
+
+A **list action** (`places=("list_top",)`) is a button above the list that acts on the whole
+table, not on one record. It shows while at least one record the person may do `operation` on
+meets `condition`, and it runs the module's code with no inputs:
+
+```python
+UIAction("count", "hello.greeting", "Count", places=("list_top",), icon="tag",
+         operation="read", on_list=count)   # async def count(run: ListRun) -> ActionResult
+```
+
+A list carries `actions`: the list actions that apply now. Running one is
+`POST /api/v1/<module>/<table>/list-action/<name>`, or the SDK client's `list_action()`.
 
 ## Form rules
 

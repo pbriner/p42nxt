@@ -43,7 +43,8 @@ each caller counts only what they may read. On home: the number of greetings, wi
 target of 50 and a 12-month trend.
 
 Actions: Pin (a button; also on several at once), Unpin (in the form's menu), Sign (asks for a
-signature, runs the module's code). Form rules: the team shows and is required only for a team
+signature, runs the module's code), Count (a button above the list: says how many greetings you
+see). Form rules: the team shows and is required only for a team
 greeting; the author can't be changed.
 
 ## Jobs

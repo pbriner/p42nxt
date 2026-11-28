@@ -74,3 +74,11 @@ test('an action on several records at once', async ({ page }, info) => {
   await expect(page.getByText('Pin: done')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Yes', exact: true })).toHaveCount(2);
 });
+
+test('a button above the list acts on the whole table', async ({ page }, info) => {
+  await greeting(page, info, 'Count me');
+  await page.goto('/list/hello.greeting');
+  await page.getByRole('button', { name: 'Count', exact: true }).click();
+  // Said in the message bar, and again for screen readers.
+  await expect(page.getByText(/You see .+ greetings\./).first()).toBeVisible();
+});

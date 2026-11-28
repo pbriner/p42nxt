@@ -4,6 +4,14 @@
   <div class="page list">
     <header class="page-header">
       <h1>{{ title() }}</h1>
+      @for (action of listActions(); track action.name) {
+        <button mat-stroked-button type="button" (click)="actOnList(action)">
+          @if (action.icon) {
+            <span class="material-symbols-outlined" aria-hidden="true">{{ action.icon }}</span>
+          }
+          {{ actionLabel(action) }}
+        </button>
+      }
       @if (table()?.operations?.['create']) {
         <button mat-flat-button type="button" (click)="create()">
           <span class="material-symbols-outlined" aria-hidden="true">add</span>{{ i18n.t('list.new') }}

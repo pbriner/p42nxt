@@ -28,11 +28,14 @@ from p42cloud.security.sign_in.events import event
 from p42cloud.services.approvals.service import ask, rule_for
 from p42cloud.ui.actions.models import (
     INPUT_TYPES,
+    LIST_TOP,
     PLACES,
     ActionInput,
     ActionResult,
     ActionRun,
     Handler,
+    ListHandler,
+    ListRun,
     UIAction,
 )
 from p42cloud.ui.declared import label_of, sync
@@ -43,12 +46,16 @@ MAX_BULK = 500
 
 # The handlers of the installed modules' actions, by name (filled when modules are composed).
 HANDLERS: dict[str, Handler] = {}
+LIST_HANDLERS: dict[str, ListHandler] = {}
+FOUND_FOR_LIST = 200  # records looked at to tell whether a list action applies
 
 
 def register(module: str, actions: tuple[UIAction, ...]) -> None:
     for action in actions:
         if action.handler is not None:
             HANDLERS[f"{module}.{action.name}"] = action.handler
+        if action.on_list is not None:
+            LIST_HANDLERS[f"{module}.{action.name}"] = action.on_list
 
 
 def _input_problems(where: str, given: ActionInput) -> list[FieldError]:
@@ -85,6 +92,26 @@ def _set_problems(where: str, table: TableDef, action: UIAction) -> list[FieldEr
     return found
 
 
+def _work_problems(where: str, action: UIAction) -> list[FieldError]:
+    """What does the work: a list action its list code; any other, code or fields to set."""
+    found: list[FieldError] = []
+    if LIST_TOP in action.places:
+        # Above the list it acts on the table: nothing of one record to set or hand over.
+        if tuple(action.places) != (LIST_TOP,) or action.on_list is None:
+            found.append(
+                FieldError(where, "list_action", "A list action is only above the list, by code.")
+            )
+        if action.handler is not None or action.set is not None or action.inputs:
+            found.append(
+                FieldError(where, "list_action", "A list action runs its code, without inputs.")
+            )
+    elif action.on_list is not None:
+        found.append(FieldError(where, "list_action", "Only a list action runs list code."))
+    elif (action.handler is None) == (action.set is None):
+        found.append(FieldError(where, "no_work", "An action either sets fields or runs code."))
+    return found
+
+
 def _problems(catalog: Catalog, module: str, action: UIAction) -> list[FieldError]:
     where = f"actions.{action.name}"
     table = catalog.table(action.table)
@@ -95,8 +122,7 @@ def _problems(catalog: Catalog, module: str, action: UIAction) -> list[FieldErro
         found.append(FieldError(where, "bad_name", "a-z, 0-9 and _, starting with a letter."))
     if not action.places or not set(action.places) <= PLACES:
         found.append(FieldError(where, "bad_places", f"Places are some of {sorted(PLACES)}."))
-    if (action.handler is None) == (action.set is None):
-        found.append(FieldError(where, "no_work", "An action either sets fields or runs code."))
+    found += _work_problems(where, action)
     for given in action.inputs:
         found += _input_problems(where, given)
     found += _set_problems(where, table, action)
@@ -139,7 +165,7 @@ async def write_actions(
             or None,
             "second_factor": a.second_factor,
             "set": a.set,
-            "handler": a.handler is not None,
+            "handler": a.handler is not None or a.on_list is not None,
             "message": label_of(a.message),
             "go": a.go,
         }
@@ -164,7 +190,7 @@ async def _actions_of(conn: AsyncConnection, table: str, name: str | None = None
         await conn.execute(
             text(
                 "SELECT a.name, a.operation, a.condition, a.inputs, a.second_factor, a.set,"
-                " a.handler, a.message, a.label, a.go FROM sys.ui_action a"
+                " a.handler, a.message, a.label, a.go, a.places FROM sys.ui_action a"
                 " JOIN sys.module m ON m.name = a.module"
                 ' WHERE a."table" = :t AND a.deleted IS NULL AND m.enabled AND m.deleted IS NULL'
                 " AND (CAST(:n AS text) IS NULL OR a.name = :n) ORDER BY a.name"
@@ -193,9 +219,13 @@ async def _holding(
     return set(found)
 
 
+def _on_list(action: Any) -> bool:
+    return LIST_TOP in (action.places or [])
+
+
 async def available(records: Records, table: TableDef, bodies: list[dict[str, Any]]) -> None:
     """Adds `_actions` to each record: the actions the person may run on it now."""
-    actions = await _actions_of(records.conn, table.key)
+    actions = [a for a in await _actions_of(records.conn, table.key) if not _on_list(a)]
     ids = [uuid.UUID(str(b["sys_id"])) for b in bodies if "sys_id" in b]
     allowed: dict[str, set[uuid.UUID]] = {}
     if actions and ids:
@@ -207,6 +237,23 @@ async def available(records: Records, table: TableDef, bodies: list[dict[str, An
     for body in bodies:
         sys_id = uuid.UUID(str(body["sys_id"])) if "sys_id" in body else None
         body["_actions"] = [a.name for a in actions if sys_id in allowed.get(a.name, set())]
+
+
+async def _applies(records: Records, table: TableDef, action: Any) -> bool:
+    """Whether a list action applies now: a record the person may read and do its operation on
+    holds its condition."""
+    page = await records.list(table.key, where=action.condition, limit=FOUND_FOR_LIST, count=False)
+    ids = [r.sys_id for r in page.records]
+    may = await records.may(table, ids, (action.operation,)) if ids else {}
+    return any(may.get(i, {}).get(action.operation) for i in ids)
+
+
+async def list_actions(records: Records, table: TableDef) -> list[str]:
+    """The list actions (above the list) the person may run now."""
+    actions = [a for a in await _actions_of(records.conn, table.key) if _on_list(a)]
+    found = [a.name for a in actions if await _applies(records, table, a)]
+    await switch_role(records.conn, table.schema)
+    return found
 
 
 # ---- running ----
@@ -323,6 +370,25 @@ async def run(  # noqa: PLR0913 - the request's parts; the options by keyword
     etag: str | None = None,
 ) -> dict[str, Any]:
     return await _one(records, await _choose(records, table_key, name, given), sys_id, etag)
+
+
+async def run_on_list(records: Records, table_key: str, name: str) -> dict[str, Any]:
+    """Runs a list action once, on the table: a message, and where to go next."""
+    chosen = await _choose(records, table_key, name, {})
+    table, action = chosen.table, chosen.action
+    if not _on_list(action) or not await _applies(records, table, action):
+        raise Problem(403, "not_available", "This action isn't available here now.")
+    handler = LIST_HANDLERS.get(action.name)
+    if handler is None:
+        raise Problem(409, "no_handler", "The module that runs this action isn't installed.")
+    result = await handler(ListRun(records, table.key, {}))
+    await event(records.conn, "ui_action", action=action.name, table=table.key)
+    await switch_role(records.conn, table.schema)
+    language = records.situation.language
+    return {
+        "message": (result.message if result else None) or translated(action.message, language),
+        "go": (result.go if result else None) or action.go,
+    }
 
 
 async def run_many(

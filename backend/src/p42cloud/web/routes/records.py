@@ -11,7 +11,8 @@
 Filters come as `filter[field][op]=value` (all ANDed; lists comma-separated) and as
 `where=<JSON>` for anything with OR or NOT; both together are ANDed. Lists and single records
 carry `_display` (references and choices named), `_access` (what the caller may do with the
-record) and `_actions` (the UI actions they may run on it); `fields=a,b` keeps only those
+record) and `_actions` (the UI actions they may run on it); a list also carries `actions`, the
+list actions (buttons above it) that apply now. `fields=a,b` keeps only those
 fields, and `fields=partner.city` adds a field of a referenced record (sortable by too).
 """
 
@@ -26,7 +27,7 @@ from p42cloud.data.history import MAX_ENTRIES, history
 from p42cloud.data.presenting import annotate, deletion_preview
 from p42cloud.data.read_log import log_reads
 from p42cloud.kernel.errors import Problem
-from p42cloud.ui.actions.service import available
+from p42cloud.ui.actions.service import available, list_actions
 from p42cloud.web.caller import Caller, language, who
 from p42cloud.web.permissions import SIGNED_IN, requires
 from p42cloud.web.services import Services
@@ -113,12 +114,14 @@ async def list_records(
         )
         found = await annotate(records, records.catalog.tables[key], page.records)
         await available(records, records.catalog.tables[key], found)
+        actions = await list_actions(records, records.catalog.tables[key])
         await log_reads(records, records.catalog.tables[key], (r.sys_id for r in page.records))
     return {
         "records": [_only(r, fields) for r in found],
         "next": page.next,
         "total": page.total,
         "total_exact": page.total_exact,
+        "actions": actions,
     }
 
 

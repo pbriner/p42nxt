@@ -181,6 +181,15 @@ before, and what the updater did. Only a version the signed index offers can be 
 update at a time; until it starts, a request can only be cancelled. Administrators and the person
 who asked are told how it went (`sys.update_finished`).
 
+**Update all** and **Update all tonight**, above the list, bring the core and every installed
+module up to date in one request (target `all`, no version), when at least one update fits.
+The updater checks for updates again before each step and does the core first, then any module
+that fits now, so a module that needs another's update comes after it. It makes one backup
+before the first step and restarts the app and the worker once at the end (the core's own update
+restarts them itself). It stops at the first failure; what was updated before stays updated.
+The request keeps its steps (`steps`), and its result lists what was updated and what was
+skipped, with what it needs.
+
 **Modules to install.** The check also lists the registry's modules this installation hasn't
 installed (kind **New module**, nothing under Installed), with the newest release that fits or
 what it needs first. One that fits offers **Install now** and **Install tonight**, asking for the
@@ -203,5 +212,6 @@ deploy/updater.sh <name> --once             # by hand, once
 Every minute it asks the running worker what's due (`p42cloud updater next`), marks it running,
 and does it: the core as `deploy/update.sh` does (backup, the signed image by digest, upgrade,
 check, start, the version before put back on failure); a module with a backup first, `module
-update` and a restart. It then reports the result with its log (`updater finish`). It needs no
+update` and a restart. For **Update all** it asks for each step (`updater step`) and reports how
+each went (`updater done`). It then reports the result with its log (`updater finish`). It needs no
 token and opens no way in: it reaches the app only through Docker on the machine.

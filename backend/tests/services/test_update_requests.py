@@ -212,3 +212,147 @@ async def test_a_cancelled_plan_takes_its_message_back(
         )
     assert left == 0
     assert await _shown(owner, made.sys_id) == []
+
+
+@pytest.fixture
+async def everything(owner: AsyncEngine) -> AsyncGenerator[str]:
+    """Updates to do as the check records them, and nothing else: the core and a module that
+    fit, and a module that needs a newer core."""
+    tag = uuid.uuid4().hex[:6]
+    await _sql(
+        owner,
+        "UPDATE sys.update_request SET state = 'cancelled' WHERE state IN ('requested', 'running')",
+    )
+    await _sql(owner, "UPDATE sys.module_update SET deleted = now() WHERE deleted IS NULL")
+    await _sql(
+        owner,
+        "INSERT INTO sys.module_update (module, installed, available, kind, fits, needs) VALUES"
+        " ('zz' || :t, '0.1.0', '0.2.0', 'normal', false, 'needs sys >=99'),"
+        " ('aa' || :t, '0.1.0', '0.1.1', 'security', true, NULL),"
+        " ('sys', '0.1.0', '9.9.9', 'normal', true, NULL)",
+        t=tag,
+    )
+    yield tag
+    await _sql(owner, "UPDATE sys.module_update SET deleted = now() WHERE deleted IS NULL")
+
+
+async def _admin(engine: AsyncEngine, name: str) -> uuid.UUID:
+    async with acting(engine, None) as records:
+        admin = await records.create("sys.person", {"name": name})
+        await records.create("sys.membership", {"group": ADMINISTRATORS, "person": admin.sys_id})
+    return admin.sys_id
+
+
+async def test_update_all_is_one_request_from_above_the_list(
+    engine: AsyncEngine, owner: AsyncEngine, everything: str
+) -> None:
+    admin = await _admin(engine, f"All admin {everything}")
+    async with acting(engine, admin) as records:
+        table = records.catalog.tables["sys.module_update"]
+        assert await actions.list_actions(records, table) == [
+            "sys.update_all",
+            "sys.update_all_tonight",
+        ]
+        said = await actions.run_on_list(records, "sys.module_update", "sys.update_all")
+        assert str(said["message"]).startswith("Requested now")
+        with pytest.raises(Problem) as refused:
+            await actions.run_on_list(records, "sys.module_update", "sys.update_all")
+        assert refused.value.code == "one_at_a_time"
+    made = await _sql(
+        owner,
+        "SELECT target, version, requested_by FROM sys.update_request WHERE state = 'requested'",
+    )
+    assert made == [{"target": "all", "version": None, "requested_by": admin}]
+
+
+async def test_update_all_needs_something_that_fits_and_no_version(
+    engine: AsyncEngine, owner: AsyncEngine, everything: str
+) -> None:
+    async with acting(engine, None) as records:
+        with pytest.raises(Problem) as refused:
+            await records.create("sys.update_request", {"target": "all", "version": "9.9.9"})
+        assert refused.value.code == "no_version"
+        with pytest.raises(Problem) as refused:
+            await records.create("sys.update_request", {"target": "sys"})
+        assert refused.value.code == "no_version"
+    await _sql(owner, "UPDATE sys.module_update SET fits = false WHERE deleted IS NULL")
+    admin = await _admin(engine, f"Nothing admin {everything}")
+    async with acting(engine, admin) as records:
+        assert (
+            await actions.list_actions(records, records.catalog.tables["sys.module_update"]) == []
+        )
+        with pytest.raises(Problem) as refused:
+            await actions.run_on_list(records, "sys.module_update", "sys.update_all")
+        assert refused.value.code == "not_available"
+    async with acting(engine, None) as records:
+        with pytest.raises(Problem) as refused:
+            await records.create("sys.update_request", {"target": "all"})
+        assert refused.value.code == "nothing_to_update"
+
+
+async def test_updating_everything_goes_core_first_and_says_what_was_skipped(
+    engine: AsyncEngine, owner: AsyncEngine, everything: str
+) -> None:
+    async with acting(engine, None) as records:
+        made = await records.create("sys.update_request", {"target": "all"})
+    with working_as(Context(channel="updater")):
+        async with owner_transaction(owner) as conn:
+            assert await service.start(conn, made.sys_id)
+            assert await service.next_step(conn, made.sys_id) == ("sys", "9.9.9")
+            with pytest.raises(Problem):
+                await service.next_step(conn, uuid.uuid4())  # not an update of everything
+            await service.step_done(conn, made.sys_id, "updated")
+            with pytest.raises(Problem) as refused:
+                await service.step_done(conn, made.sys_id, "updated")
+            assert refused.value.code == "no_step"
+            assert await service.next_step(conn, made.sys_id) == (f"aa{everything}", "0.1.1")
+            await service.step_done(conn, made.sys_id, "updated")
+            assert await service.next_step(conn, made.sys_id) is None
+            await service.finish(
+                conn, made.sys_id, state="succeeded", message="Updated.", backup=None, log=""
+            )
+    done = (
+        await _sql(
+            owner,
+            "SELECT state, message, steps FROM sys.update_request WHERE sys_id = :i",
+            i=made.sys_id,
+        )
+    )[0]
+    assert done["state"] == "succeeded"
+    assert done["message"] == (
+        f"Updated. sys 0.1.0 → 9.9.9 (updated); aa{everything} 0.1.0 → 0.1.1 (updated)."
+        f" Skipped: zz{everything} 0.2.0 (needs sys >=99)."
+    )
+    steps = done["steps"]
+    assert isinstance(steps, list)
+    assert [s["result"] for s in steps] == ["updated", "updated", "skipped"]  # pyright: ignore[reportUnknownVariableType]
+
+
+async def test_updating_everything_stops_at_the_first_failure(
+    engine: AsyncEngine, owner: AsyncEngine, everything: str
+) -> None:
+    async with acting(engine, None) as records:
+        made = await records.create("sys.update_request", {"target": "all"})
+    with working_as(Context(channel="updater")):
+        async with owner_transaction(owner) as conn:
+            assert await service.start(conn, made.sys_id)
+            assert await service.next_step(conn, made.sys_id) == ("sys", "9.9.9")
+            await service.step_done(conn, made.sys_id, "put_back")
+            await service.finish(
+                conn,
+                made.sys_id,
+                state="put_back",
+                message="Stopped: sys 9.9.9 failed.",
+                backup=None,
+                log="",
+            )
+    done = await _sql(
+        owner, "SELECT state, message FROM sys.update_request WHERE sys_id = :i", i=made.sys_id
+    )
+    assert done == [
+        {
+            "state": "put_back",
+            "message": "Stopped: sys 9.9.9 failed."
+            " sys 0.1.0 → 9.9.9 (failed, version before put back).",
+        }
+    ]

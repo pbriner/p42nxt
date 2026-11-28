@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- A button above the list, **Count**, says how many greetings you see: the reference for
+  actions on a whole table. Needs the core 0.55.
+
 ## 0.7.0
 
 - Files can be attached to greetings: the reference for modules using files. Needs the core
