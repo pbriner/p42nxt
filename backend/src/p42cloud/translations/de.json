@@ -3308,6 +3308,16 @@
    "text": "Name"
   },
   {
+   "key": "sys.field|sys.test_copy.reminded|label",
+   "english": "Reminded",
+   "text": "Erinnert"
+  },
+  {
+   "key": "sys.field|sys.test_copy.removed|label",
+   "english": "Removed",
+   "text": "Entfernt"
+  },
+  {
    "key": "sys.field|sys.test_copy.requested_by|label",
    "english": "Requested by",
    "text": "Angefordert von"
@@ -3336,6 +3346,16 @@
    "key": "sys.field|sys.test_copy.state|choice:ready",
    "english": "Ready",
    "text": "Bereit"
+  },
+  {
+   "key": "sys.field|sys.test_copy.state|choice:removed",
+   "english": "Removed",
+   "text": "Entfernt"
+  },
+  {
+   "key": "sys.field|sys.test_copy.state|choice:removing",
+   "english": "Being removed",
+   "text": "Wird entfernt"
   },
   {
    "key": "sys.field|sys.test_copy.state|choice:requested",
@@ -4428,6 +4448,11 @@
    "text": "Nach Modul-Updates suchen"
   },
   {
+   "key": "sys.job|sys.copy_reminder|label",
+   "english": "Remind of test copies near their end date",
+   "text": "An Testkopien kurz vor ihrem Enddatum erinnern"
+  },
+  {
    "key": "sys.job|sys.event_cleanup|label",
    "english": "Put away old events",
    "text": "Alte Ereignisse wegräumen"
@@ -5193,6 +5218,16 @@
    "text": "Deine Anfrage ist entschieden"
   },
   {
+   "key": "sys.notification_kind|sys.copy_ends|description",
+   "english": "A test copy is meant to go in the next days, or was meant to go already.",
+   "text": "Eine Testkopie soll in den nächsten Tagen entfernt werden oder hätte schon entfernt werden sollen."
+  },
+  {
+   "key": "sys.notification_kind|sys.copy_ends|label",
+   "english": "A test copy nears its end date",
+   "text": "Eine Testkopie erreicht bald ihr Enddatum"
+  },
+  {
    "key": "sys.notification_kind|sys.copy_made|description",
    "english": "A test copy asked for in the app is ready, or couldn't be made.",
    "text": "Eine in der App angeforderte Testkopie ist bereit oder konnte nicht erstellt werden."
@@ -5201,6 +5236,16 @@
    "key": "sys.notification_kind|sys.copy_made|label",
    "english": "A test copy is made",
    "text": "Eine Testkopie ist erstellt"
+  },
+  {
+   "key": "sys.notification_kind|sys.copy_removed|description",
+   "english": "A test copy asked to be removed in the app is gone, or couldn't be removed.",
+   "text": "Eine in der App zum Entfernen bestimmte Testkopie ist entfernt oder konnte nicht entfernt werden."
+  },
+  {
+   "key": "sys.notification_kind|sys.copy_removed|label",
+   "english": "A test copy is removed",
+   "text": "Eine Testkopie ist entfernt"
   },
   {
    "key": "sys.notification_kind|sys.event_failed|description",
@@ -5341,6 +5386,11 @@
    "key": "sys.schedule|sys.check_updates|label",
    "english": "Module updates, daily",
    "text": "Modul-Updates, täglich"
+  },
+  {
+   "key": "sys.schedule|sys.copy_reminder|label",
+   "english": "Test copies, daily",
+   "text": "Testkopien, täglich"
   },
   {
    "key": "sys.schedule|sys.event_cleanup|label",
@@ -6191,6 +6241,21 @@
    "key": "sys.ui_action|sys.pause|message",
    "english": "Paused.",
    "text": "Pausiert."
+  },
+  {
+   "key": "sys.ui_action|sys.remove_copy|confirm",
+   "english": "Remove this test copy? Its app, database and backups are taken away on the machine. The record stays.",
+   "text": "Diese Testkopie entfernen? Ihre App, Datenbank und Sicherungen werden auf dem Rechner entfernt. Der Datensatz bleibt."
+  },
+  {
+   "key": "sys.ui_action|sys.remove_copy|label",
+   "english": "Remove",
+   "text": "Entfernen"
+  },
+  {
+   "key": "sys.ui_action|sys.remove_copy|message",
+   "english": "The updater removes it in the next minutes.",
+   "text": "Der Updater entfernt sie in den nächsten Minuten."
   },
   {
    "key": "sys.ui_action|sys.resume|label",

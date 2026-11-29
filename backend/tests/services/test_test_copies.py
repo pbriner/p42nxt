@@ -222,3 +222,109 @@ async def test_secrets_kept_on_purpose_stay(
     assert "sealed secrets" not in said
     kept = await _sql(owner, "SELECT deleted FROM sys.credential WHERE sys_id = :i", i=totp)
     assert kept == [{"deleted": None}]
+
+
+async def _ready_copy(
+    owner: AsyncEngine, name: str, requested_by: object, until: date
+) -> uuid.UUID:
+    found = await _sql(
+        owner,
+        "INSERT INTO sys.test_copy (name, until, keep_secrets, state, requested_by, address)"
+        " VALUES (:n, :u, false, 'ready', :p, 'http://127.0.0.1:8081') RETURNING sys_id",
+        n=name,
+        u=until,
+        p=requested_by,
+    )
+    return uuid.UUID(str(found[0]["sys_id"]))
+
+
+async def test_a_ready_copy_is_asked_to_go_and_the_updater_removes_it(
+    engine: AsyncEngine, owner: AsyncEngine, quiet: str
+) -> None:
+    async with acting(engine, None) as records:
+        admin = await records.create("sys.person", {"name": f"Remover {quiet}"})
+    copy_id = await _ready_copy(owner, quiet, admin.sys_id, date.today() + timedelta(days=5))
+    async with acting(engine, None) as records:
+        with pytest.raises(Problem) as refused:
+            await change(records, "sys.test_copy", copy_id, {"state": "removed"})
+        assert refused.value.code == "set_by_updater"
+        with pytest.raises(Problem) as refused:
+            await change(records, "sys.test_copy", copy_id, {"until": date.today()})
+        assert refused.value.code == "set_by_updater"
+        asked = await change(records, "sys.test_copy", copy_id, {"state": "removing"})
+        assert asked.values["state"] == "removing"
+    with working_as(Context(channel="updater")):
+        async with owner_transaction(owner) as conn:
+            found = await service.due_removal(conn)
+            assert found == {"sys_id": copy_id, "name": quiet}
+            # It couldn't be removed: still there, ready to be asked again.
+            await service.removed(conn, copy_id, done=False, message="Docker said no.", log="")
+            assert await service.due_removal(conn) is None
+    async with acting(engine, None) as records:
+        await change(records, "sys.test_copy", copy_id, {"state": "removing"})
+    with working_as(Context(channel="updater")):
+        async with owner_transaction(owner) as conn:
+            await service.removed(conn, copy_id, done=True, message="Removed.", log="Removing")
+            with pytest.raises(Problem):
+                await service.removed(conn, copy_id, done=True, message="", log="")
+    done = await _sql(
+        owner,
+        "SELECT state, removed IS NOT NULL AS gone FROM sys.test_copy WHERE sys_id = :i",
+        i=copy_id,
+    )
+    assert done == [{"state": "removed", "gone": True}]
+    told = await _sql(
+        owner,
+        "SELECT title FROM sys.notification WHERE kind = 'sys.copy_removed' AND person = :p"
+        " ORDER BY created",
+        p=admin.sys_id,
+    )
+    assert [t["title"] for t in told] == [
+        f"Test copy couldn't be removed: {quiet}",
+        f"Test copy removed: {quiet}",
+    ]
+    # Its name is free again.
+    async with acting(engine, None) as records:
+        again = await records.create("sys.test_copy", {"name": quiet})
+        await change(records, "sys.test_copy", again.sys_id, {"state": "cancelled"})
+
+
+async def test_a_copy_removed_by_hand_is_off_the_list(owner: AsyncEngine, quiet: str) -> None:
+    copy_id = await _ready_copy(owner, quiet, None, date.today() + timedelta(days=5))
+    with working_as(Context(channel="cli:copy")):
+        async with owner_transaction(owner) as conn:
+            assert await service.removed_by_hand(conn, quiet) == 1
+            assert await service.removed_by_hand(conn, quiet) == 0
+    found = await _sql(owner, "SELECT state FROM sys.test_copy WHERE sys_id = :i", i=copy_id)
+    assert found == [{"state": "removed"}]
+
+
+async def test_a_copy_near_its_end_date_is_reminded_once(
+    engine: AsyncEngine, owner: AsyncEngine, quiet: str
+) -> None:
+    async with acting(engine, None) as records:
+        admin = await records.create("sys.person", {"name": f"Reminded {quiet}"})
+    today = date.today()
+    soon = await _ready_copy(owner, f"{quiet}-soon", admin.sys_id, today + timedelta(days=2))
+    late = await _ready_copy(owner, f"{quiet}-late", admin.sys_id, today - timedelta(days=1))
+    later = await _ready_copy(owner, f"{quiet}-later", admin.sys_id, today + timedelta(days=9))
+    with working_as(Context(channel="job")):
+        async with owner_transaction(owner) as conn:
+            assert await service.remind(conn, today) >= 2
+            assert await service.remind(conn, today) == 0
+    told = await _sql(
+        owner,
+        "SELECT title FROM sys.notification WHERE kind = 'sys.copy_ends' AND person = :p"
+        " ORDER BY title",
+        p=admin.sys_id,
+    )
+    assert [t["title"] for t in told] == [
+        f"Test copy {quiet}-late was meant to go on {today - timedelta(days=1):%Y-%m-%d}",
+        f"Test copy {quiet}-soon is meant to go on {today + timedelta(days=2):%Y-%m-%d}",
+    ]
+    reminded = await _sql(
+        owner,
+        "SELECT sys_id FROM sys.test_copy WHERE reminded IS NOT NULL AND sys_id = ANY(:i)",
+        i=[soon, late, later],
+    )
+    assert {r["sys_id"] for r in reminded} == {soon, late}

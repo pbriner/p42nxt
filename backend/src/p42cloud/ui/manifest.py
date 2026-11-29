@@ -626,6 +626,19 @@ ACTIONS = (
         message="Marked as read.",
     ),
     UIAction(
+        "remove_copy",
+        "sys.test_copy",
+        "Remove",
+        places=("form_button", "list_row"),
+        icon="delete",
+        condition={"field": "state", "op": "eq", "value": "ready"},
+        second_factor=True,
+        confirm="Remove this test copy? Its app, database and backups are taken away on the"
+        " machine. The record stays.",
+        set={"state": "removing"},
+        message="The updater removes it in the next minutes.",
+    ),
+    UIAction(
         "mark_unread",
         "sys.notification",
         "Mark as unread",

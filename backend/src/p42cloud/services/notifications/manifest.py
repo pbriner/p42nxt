@@ -33,6 +33,16 @@ KINDS = (
         "A test copy asked for in the app is ready, or couldn't be made.",
     ),
     NotificationKind(
+        "copy_ends",
+        "A test copy nears its end date",
+        "A test copy is meant to go in the next days, or was meant to go already.",
+    ),
+    NotificationKind(
+        "copy_removed",
+        "A test copy is removed",
+        "A test copy asked to be removed in the app is gone, or couldn't be removed.",
+    ),
+    NotificationKind(
         "message",
         "A message from administrators",
         "A message administrators send as a notification, to everyone or to a group.",

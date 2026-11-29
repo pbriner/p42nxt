@@ -48,6 +48,7 @@ from p42cloud.services.notifications import manifest as notifications
 from p42cloud.services.notifications import service as notifications_service
 from p42cloud.services.routes import models as module_routes
 from p42cloud.services.states import manifest as states
+from p42cloud.services.test_copies import manifest as test_copy_manifest
 from p42cloud.services.test_copies import models as test_copy_models
 from p42cloud.services.test_copies import service as test_copies
 from p42cloud.services.update_requests import models as update_request_models
@@ -152,6 +153,7 @@ CORE = Module(
         *currencies.JOBS,
         *approvals.JOBS,
         *agents.JOBS,
+        *test_copy_manifest.JOBS,
         Job("check_updates", "Check for module updates", check_updates, timeout=120),
     ),
     schedules=(
@@ -163,6 +165,7 @@ CORE = Module(
         *currencies.SCHEDULES,
         *approvals.SCHEDULES,
         *agents.SCHEDULES,
+        *test_copy_manifest.SCHEDULES,
         Schedule("check_updates", "Module updates, daily", "check_updates", "37 5 * * *"),
     ),
 )

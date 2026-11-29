@@ -2,6 +2,16 @@
 
 The core (`sys`): the engine and the platform's own features.
 
+## 0.57.0
+
+- **Removing a test copy**: on a ready copy under Platform → Automation → **Test copies**,
+  **Remove** (with the authenticator code again) asks the updater to take away its app,
+  database, folder and backups; the record stays, marked removed. On the machine:
+  `deploy/clone.sh --remove <copy>`, which refuses anything that isn't a test copy.
+- **A reminder before a copy's end date**: two days before (or once it's past), the person who
+  asked and administrators are told, once. Nothing is removed without someone asking.
+- A removed copy's name can be used again.
+
 ## 0.56.0
 
 - **Test copies**: a new installation on the same machine, made from the latest backup of a live
