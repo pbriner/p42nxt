@@ -3,6 +3,7 @@
 #
 #   deploy/clone.sh <installation> <copy> [--days <n> | --until <YYYY-MM-DD>] [--backup <file>]
 #                   [--keep-secrets]
+#   deploy/clone.sh --remove <copy>
 #
 # The copy is an installation of its own (its folder, database, port and project name) running
 # the same version, as a test installation: it holds messages, outside calls and changes in
@@ -11,14 +12,77 @@
 # enrolment code and session is ended in the copy. It's meant to go after --days (14 by
 # default, at most 90); the live installation keeps it on record (Platform, Test copies).
 #
-# The updater runs this for a copy asked for in the app (--request <id>: no record of its own).
+# --remove takes a copy away: its containers, database, folder and backups. It refuses anything
+# that isn't a test copy. The live installation's record of it says it's removed.
+#
+# The updater runs this for a copy asked for, or asked to be removed, in the app (--request <id>:
+# no record of its own; --of <installation>: only a copy of that one).
 set -eu
 
 usage() {
     echo "usage: $0 <installation> <copy> [--days <n> | --until <YYYY-MM-DD>]" \
         "[--backup <file>] [--keep-secrets]" >&2
+    echo "       $0 --remove <copy>" >&2
     exit 2
 }
+
+here=$(cd "$(dirname "$0")" && pwd)
+
+# Takes a test copy away, and nothing else: its .env must say it's a copy, and not production.
+remove_copy() {
+    copy=$1 of=$2 request=$3
+    case $copy in
+        *[!a-z0-9-]* | "" | -*) echo "Names may only contain a-z, 0-9 and -." >&2; exit 2 ;;
+    esac
+    . "$here/lib.sh"
+    only_the_installation
+    home=${P42_HOME:-$HOME/.p42cloud}
+    folder=$home/$copy
+    if [ ! -f "$folder/.env" ]; then
+        echo "There's no installation named $copy ($folder)." >&2
+        exit 1
+    fi
+    from_copy() {
+        sed -n "s/^$1=//p" "$folder/.env" | tail -n 1
+    }
+    live=$(from_copy P42_COPY_OF)
+    if [ -z "$live" ] || [ "$(from_copy P42_ENVIRONMENT)" = "production" ]; then
+        echo "$copy isn't a test copy: it's left as it is." >&2
+        exit 1
+    fi
+    if [ -n "$of" ] && [ "$live" != "$of" ]; then
+        echo "$copy is a test copy of $live, not of $of: it's left as it is." >&2
+        exit 1
+    fi
+    backups=$(from_copy P42_BACKUPS)
+    echo "Removing $copy, a test copy of $live ..."
+    (cd "$folder" && docker compose down --volumes)
+    # Its backups hold the live data too; only the folder this script made for it.
+    if [ -n "$backups" ] && [ "$(basename "$backups")" = "p42cloud-$copy" ]; then
+        rm -rf "$backups"
+    fi
+    rm -rf "$folder"
+    if [ -z "$request" ] && [ -f "$home/$live/.env" ]; then
+        (cd "$home/$live" && docker compose exec -T worker p42cloud copy removed --name "$copy") ||
+            echo "Couldn't record on $live that it's removed (is it running?)." >&2
+    fi
+    echo "The test copy $copy is removed."
+    exit 0
+}
+
+if [ "${1:-}" = "--remove" ]; then
+    [ $# -ge 2 ] || usage
+    copy=$2 of= request=
+    shift 2
+    while [ $# -gt 0 ]; do
+        case $1 in
+            --of) [ $# -ge 2 ] || usage; of=$2; shift 2 ;;
+            --request) [ $# -ge 2 ] || usage; request=$2; shift 2 ;;
+            *) usage ;;
+        esac
+    done
+    remove_copy "$copy" "$of" "$request"
+fi
 
 [ $# -ge 2 ] || usage
 live=$1 name=$2
@@ -51,7 +115,6 @@ case $until in
     *) echo "--until is a date like 2026-12-31." >&2; exit 2 ;;
 esac
 
-here=$(cd "$(dirname "$0")" && pwd)
 . "$here/lib.sh"
 only_the_installation  # P42_HOME stays; everything else comes from the folders
 home=${P42_HOME:-$HOME/.p42cloud}
@@ -203,5 +266,5 @@ The test copy $name is ready.
 It holds messages, outside calls and changes in outside systems. Sign in with a password and a
 recovery code, or set up an authenticator again: secrets sealed with the live key were cleared,
 and sign-in providers and passkeys only know the live address.
-To take it away: docker compose --project-directory $folder down --volumes, then remove $folder.
+To take it away: $here/clone.sh --remove $name
 EOF

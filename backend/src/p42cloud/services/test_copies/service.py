@@ -23,11 +23,12 @@ from p42cloud.kernel.errors import Problem
 from p42cloud.kernel.secrets import SEALED
 from p42cloud.security.access.guards import recently_verified
 from p42cloud.services.notifications.service import send
-from p42cloud.services.test_copies.models import FINAL, OPEN
+from p42cloud.services.test_copies.models import FINAL, GONE, OPEN
 
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,29}$")
 KEPT_FOR = timedelta(days=14)  # a copy's end date, unless the request names one
 LONGEST = timedelta(days=90)
+REMIND_BEFORE = timedelta(days=2)
 MAX_LOG = 20_000
 
 
@@ -46,7 +47,8 @@ def _check_until(until: Any) -> None:
 
 async def _check_request(change: Change) -> None:
     """Administrators ask, with the second factor again; one copy at a time; a name of its own.
-    Afterwards, a request can only be cancelled before it starts."""
+    Afterwards, a request can only be cancelled before it starts, and a copy that's ready can
+    only be asked to be removed (the updater takes it away on the machine)."""
     recently_verified(change)
     conn = change.records.conn
     if change.operation in ("delete", "restore"):
@@ -67,7 +69,7 @@ async def _check_request(change: Change) -> None:
                 "SELECT true FROM sys.test_copy WHERE name = :n AND deleted IS NULL"
                 " AND state <> ALL(:gone)"
             ),
-            {"n": name, "gone": ["failed", "cancelled"]},
+            {"n": name, "gone": list(GONE)},
         )
         if taken:
             raise Problem(409, "name_taken", f"There's a test copy named {name} already.")
@@ -83,8 +85,13 @@ async def _check_request(change: Change) -> None:
     state = await conn.scalar(
         text("SELECT state FROM sys.test_copy WHERE sys_id = :i"), {"i": change.sys_id}
     )
-    if change.values != {"state": "cancelled"} or state != "requested":
-        raise Problem(409, "set_by_updater", "A requested copy can only be cancelled.")
+    allowed = {"requested": "cancelled", "ready": "removing"}
+    if state not in allowed or change.values != {"state": allowed[state]}:
+        raise Problem(
+            409,
+            "set_by_updater",
+            "A requested copy can only be cancelled, and a ready one removed.",
+        )
 
 
 HOOKS = (TableHook("sys.test_copy", before=_check_request),)
@@ -188,6 +195,107 @@ async def record(  # noqa: PLR0913 - what was made, in full
         {"n": name, "u": until, "k": keep_secrets, "b": backup, "a": address},
     )
     return uuid.UUID(str(made))
+
+
+async def due_removal(conn: AsyncConnection) -> dict[str, Any] | None:
+    """The copy to take away now, if any."""
+    found = (
+        await conn.execute(
+            text(
+                "SELECT sys_id, name FROM sys.test_copy"
+                " WHERE state = 'removing' AND deleted IS NULL ORDER BY updated LIMIT 1"
+            )
+        )
+    ).first()
+    return None if found is None else dict(found._mapping)  # pyright: ignore[reportPrivateUsage]
+
+
+async def removed(
+    conn: AsyncConnection, copy_id: uuid.UUID, *, done: bool, message: str, log: str
+) -> None:
+    """Records that the updater took the copy away; or, if it couldn't, that it's still there
+    (ready again, to be asked once more), and tells the person who asked and administrators."""
+    found = (
+        await conn.execute(
+            text(
+                "UPDATE sys.test_copy SET state = :s, removed = CASE WHEN :d THEN now() END,"
+                " message = :m, log = :l WHERE sys_id = :i AND state = 'removing'"
+                " RETURNING name, requested_by"
+            ),
+            {
+                "s": "removed" if done else "ready",
+                "d": done,
+                "m": message[:2000],
+                "l": log[-MAX_LOG:],
+                "i": copy_id,
+            },
+        )
+    ).first()
+    if found is None:
+        raise Problem(409, "not_removing", "That copy isn't being removed.")
+    title = (
+        f"Test copy removed: {found.name}"
+        if done
+        else f"Test copy couldn't be removed: {found.name}"
+    )
+    with contextlib.suppress(Problem):
+        await send(
+            conn,
+            "sys.copy_removed",
+            title,
+            people=(found.requested_by,) if found.requested_by else (),
+            roles=("sys.admin",),
+            message=message[:2000] or None,
+            link=f"/form/sys.test_copy/{copy_id}",
+            severity="info" if done else "error",
+        )
+
+
+async def removed_by_hand(conn: AsyncConnection, name: str) -> int:
+    """A copy taken away on the command line (deploy/clone.sh --remove): off the list of those
+    still there. How many records that was (none for a copy that was never on record)."""
+    changed = await conn.execute(
+        text(
+            "UPDATE sys.test_copy SET state = 'removed', removed = now(),"
+            " message = 'Removed on the command line.'"
+            " WHERE name = :n AND state IN ('ready', 'removing') AND deleted IS NULL"
+        ),
+        {"n": name},
+    )
+    return changed.rowcount
+
+
+async def remind(conn: AsyncConnection, today: date) -> int:
+    """Copies near their end date (or past it), once each: the person who asked and
+    administrators are told to remove them. Nothing is removed without someone asking."""
+    due_copies = (
+        await conn.execute(
+            text(
+                "UPDATE sys.test_copy SET reminded = now() WHERE state = 'ready'"
+                " AND reminded IS NULL AND until <= :by AND deleted IS NULL"
+                " RETURNING sys_id, name, until, requested_by"
+            ),
+            {"by": today + REMIND_BEFORE},
+        )
+    ).all()
+    for found in due_copies:
+        title = (
+            f"Test copy {found.name} was meant to go on {found.until:%Y-%m-%d}"
+            if found.until < today
+            else f"Test copy {found.name} is meant to go on {found.until:%Y-%m-%d}"
+        )
+        with contextlib.suppress(Problem):
+            await send(
+                conn,
+                "sys.copy_ends",
+                title,
+                people=(found.requested_by,) if found.requested_by else (),
+                roles=("sys.admin",),
+                message="Remove it when you're done: it holds a copy of the live data.",
+                link=f"/form/sys.test_copy/{found.sys_id}",
+                severity="warning",
+            )
+    return len(due_copies)
 
 
 # ---- in the copy, right after the backup is restored ----

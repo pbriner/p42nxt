@@ -16,9 +16,12 @@ STATES = {
     "ready": "Ready",
     "failed": "Failed",
     "cancelled": "Cancelled",
+    "removing": "Being removed",
+    "removed": "Removed",
 }
 OPEN = ("requested", "making")
 FINAL = ("ready", "failed")
+GONE = ("failed", "cancelled", "removed")  # its name is free again
 
 TEST_COPY = Table(
     "test_copy",
@@ -39,6 +42,8 @@ TEST_COPY = Table(
                 "ready": "primary",
                 "failed": "error",
                 "cancelled": "muted",
+                "removing": "tertiary",
+                "removed": "muted",
             },
         ),
         # Empty: made on the command line.
@@ -49,6 +54,9 @@ TEST_COPY = Table(
         "finished": DateTime("Finished", read_only=True),
         "message": Text("Result", read_only=True),
         "log": Text("What the updater did", read_only=True),
+        # Told before the end date (once), and taken away on the machine.
+        "reminded": DateTime("Reminded", read_only=True),
+        "removed": DateTime("Removed", read_only=True),
     },
     label_plural="Test copies",
     display="name",

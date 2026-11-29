@@ -47,9 +47,24 @@ any other installation).
 Signing in: with a password and a recovery code, or set up an authenticator app again. Sign-in
 providers and passkeys only know the live address.
 
+## Its end date
+
+Two days before a copy's end date (or right away, if it's already past), the person who
+asked and administrators are told, once (`sys.copy_ends`, the daily schedule **Test copies,
+daily**). A copy isn't removed by itself: someone removes it.
+
 ## Taking one away
 
+**In the app**: on a ready copy, **Remove**, with the authenticator code again. The updater
+takes away its app, database, folder and backups, and tells the person who asked and
+administrators (`sys.copy_removed`). If it can't, the copy stays ready, with what went wrong.
+The record stays, marked removed, and the name can be used again.
+
+**On the command line**:
+
 ```bash
-docker compose --project-directory ~/.p42cloud/<copy> down --volumes
-rm -r ~/.p42cloud/<copy>
+deploy/clone.sh --remove <copy>
 ```
+
+It refuses anything that isn't a test copy (its `.env` must name `P42_COPY_OF`, and not as
+production), and marks the copy removed on the live installation.

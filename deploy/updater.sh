@@ -1,7 +1,7 @@
 #!/bin/sh
 # The updater of an installation: carries out the updates administrators request in the app
-# (Platform, Available updates: Update now or Update tonight), and makes the test copies they ask
-# for (Platform, Test copies), with deploy/clone.sh.
+# (Platform, Available updates: Update now or Update tonight), and makes and removes the test
+# copies they ask for (Platform, Test copies), with deploy/clone.sh.
 #
 #   deploy/updater.sh <name>          every minute, for good (run as a service: updater-install.sh)
 #   deploy/updater.sh <name> --once   once, then stop
@@ -169,6 +169,23 @@ carry_out_copy() {
     rm -f "$log.tail"
 }
 
+# A test copy asked to be removed in the app, with deploy/clone.sh --remove.
+carry_out_removal() {
+    id=$1 copy=$2
+    log=$logs/copy-$id-remove.log
+    echo "$(date -u +%FT%TZ) test copy $copy: removing"
+    "$here/clone.sh" --remove "$copy" --of "$name" --request "$id" >"$log" 2>&1
+    if [ $? -eq 0 ]; then
+        state=removed message="Removed."
+    else
+        state=ready message="The copy couldn't be removed: see what the updater did."
+    fi
+    echo "  $state"
+    tail -c 20000 "$log" >"$log.tail"
+    worker "$log.tail" copy removed "$id" "$state" --message "$message"
+    rm -f "$log.tail"
+}
+
 while :; do
     due=$(worker /dev/null updater next 2>/dev/null)
     if [ -n "$due" ]; then
@@ -184,6 +201,11 @@ while :; do
     if [ -n "$copy" ]; then
         # shellcheck disable=SC2086  # the ID, the name, the end date and the secrets, split
         carry_out_copy $copy
+    fi
+    removal=$(worker /dev/null copy removal 2>/dev/null)
+    if [ -n "$removal" ]; then
+        # shellcheck disable=SC2086  # the ID and the name, split on purpose
+        carry_out_removal $removal
     fi
     [ -n "$once" ] && exit 0
     sleep 60
