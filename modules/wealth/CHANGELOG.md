@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.1.0
+
+- **Wealth**: accounts of every kind (bank, securities, pension fund, pillar 3a, crypto, real
+  estate, vehicles), debts, instruments, transactions and positions at weighted average cost,
+  with realised gains, dividends and interest. Amounts keep their currency and are also shown in
+  yours, with the rate of their day.
+- **Valuations** for what has no price (a bank balance, the pension fund, the house, what a debt
+  still owes); the newest counts.
+- **Prices** by hand, or read on weekday evenings from Yahoo (shares and ETFs) and Kraken
+  (crypto) once an administrator sets up their connections; a price in another currency than
+  the instrument's is refused, with the reason.
+- **Net worth** now and month by month, and a dashboard: holdings, invested, gain, income,
+  assets by kind, and how they went over time.
+- **Repeat** on a transaction enters the monthly savings buy again.
+- Everything is personal: only its owner sees it, administrators included.

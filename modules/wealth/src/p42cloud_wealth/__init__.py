@@ -1,0 +1,359 @@
+"""Wealth: what a person owns and owes, and what their investments do.
+
+Accounts (bank, securities, pension fund, pillar 3a, crypto, real estate, vehicles), debts,
+the instruments bought and sold, transactions, the positions they make up (at weighted average
+cost), valuations for what has no price, prices read daily, and net worth with a snapshot per
+month. Everything is personal: only its owner sees it, administrators included.
+"""
+
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any
+
+from p42cloud.sdk import (
+    ActionInput,
+    ActionResult,
+    ActionRun,
+    Client,
+    FormSection,
+    FormView,
+    Grant,
+    Item,
+    Job,
+    ListView,
+    Module,
+    RelatedList,
+    Role,
+    Schedule,
+    Section,
+    UIAction,
+    package_version,
+)
+
+from p42cloud_wealth import networth, prices
+from p42cloud_wealth.hooks import HOOKS, invalid
+from p42cloud_wealth.models import TABLES
+from p42cloud_wealth.widgets import ROUTES, WIDGETS
+
+ALL = ("read", "create", "write", "delete", "restore")
+
+USER = Role(
+    "wealth.user",
+    "Wealth",
+    grants=(
+        Grant("wealth.profile", ("read", "create", "write")),
+        Grant("wealth.account", ALL),
+        Grant("wealth.liability", ALL),
+        Grant("wealth.instrument", ("read", "create", "write")),
+        Grant("wealth.price", ("read", "create", "write", "delete", "restore")),
+        Grant("wealth.transaction", ALL),
+        # Positions work themselves out from their transactions; saving one only refreshes it.
+        Grant("wealth.position", ("read", "create", "write")),
+        Grant("wealth.valuation", ALL),
+        Grant("wealth.snapshot", ("read",)),
+    ),
+    description="Keeps their own accounts, investments and debts; sees only their own.",
+)
+
+KEEPER = Role(
+    "wealth.keeper",
+    "Wealth bookkeeping",
+    grants=(
+        Grant("wealth.profile", ("read",)),
+        Grant("wealth.account", ("read", "write")),
+        Grant("wealth.liability", ("read", "write")),
+        Grant("wealth.instrument", ("read", "write")),
+        Grant("wealth.price", ("read", "create", "write")),
+        Grant("wealth.transaction", ("read",)),
+        Grant("wealth.position", ("read", "write", "delete")),
+        Grant("wealth.valuation", ("read",)),
+        Grant("wealth.snapshot", ("read", "create", "write")),
+    ),
+    description="Reads prices and keeps positions and net worth up to date: for wealth's jobs.",
+)
+
+
+def _decimal(value: Any, field: str) -> Decimal | None:
+    if value is None or value == "":
+        return None
+    try:
+        return Decimal(str(value).replace("'", "").replace(",", "."))
+    except InvalidOperation as error:
+        raise invalid(field, "A number.") from error
+
+
+async def _repeat(run: ActionRun) -> ActionResult:
+    """The same transaction again on another day: the monthly savings buy, with its own amount
+    and quantity that day."""
+    tx = run.record
+    values: dict[str, Any] = {
+        k: tx[k]
+        for k in ("account", "kind", "instrument", "currency", "fee", "rate", "note")
+        if tx.get(k) is not None
+    }
+    values["date"] = str(run.inputs["date"])
+    amount = _decimal(run.inputs.get("amount"), "amount")
+    quantity = _decimal(run.inputs.get("quantity"), "quantity")
+    values["amount"] = str(amount) if amount is not None else tx["amount"]
+    if quantity is not None:
+        values["quantity"] = str(quantity)
+    elif tx.get("quantity") is not None:
+        values["quantity"] = tx["quantity"]
+    if values.get("rate") is not None and str(tx["date"])[:10] != values["date"]:
+        del values["rate"]  # another day's rate
+    made = await Client(run.records).create("wealth.transaction", values)
+    return ActionResult(message=f"Entered again for {made['date']}: see Transactions.")
+
+
+module = Module(
+    id="wealth",
+    name="Wealth",
+    publisher="p42",
+    version=package_version("p42cloud-wealth"),
+    depends_on={"sys": ">=0.57,<1"},
+    tables=TABLES,
+    roles=(USER, KEEPER),
+    hooks=HOOKS,
+    docs=Path(__file__).parent / "docs",
+    translations=Path(__file__).parent / "translations",
+    description="Your accounts, investments and debts, and your net worth.",
+    category="Finance",
+    icon="account_balance_wallet",
+    connection_types=(prices.YAHOO_TYPE, prices.KRAKEN_TYPE),
+    routes=ROUTES,
+    widgets=WIDGETS,
+    actions=(
+        UIAction(
+            "repeat",
+            "wealth.transaction",
+            "Repeat",
+            places=("form_button", "list_row"),
+            icon="event_repeat",
+            operation="read",
+            inputs=(
+                ActionInput("date", "Date", "date"),
+                ActionInput(
+                    "amount", "Amount (empty: the same)", required=False, options={"max_length": 30}
+                ),
+                ActionInput(
+                    "quantity",
+                    "Quantity (empty: the same)",
+                    required=False,
+                    options={"max_length": 30},
+                ),
+            ),
+            handler=_repeat,
+        ),
+    ),
+    jobs=(
+        Job("prices", "Read prices", prices.run, timeout=600, retries=1),
+        Job("snapshot", "Record net worth", networth.run, timeout=300),
+    ),
+    schedules=(
+        Schedule("prices", "Prices, weekday evenings", "prices", "30 21 * * 1-5"),
+        Schedule("snapshot", "Net worth, daily", "snapshot", "15 23 * * *"),
+    ),
+    views=(
+        ListView(
+            "wealth.account",
+            ("name", "kind", "institution", "currency", "value", "in_net_worth", "closed"),
+            sort=("name",),
+            search=("name", "institution"),
+        ),
+        ListView(
+            "wealth.liability",
+            ("name", "kind", "lender", "rate", "fixed_until", "balance", "valued_on"),
+            sort=("name",),
+            search=("name", "lender"),
+        ),
+        ListView(
+            "wealth.instrument",
+            (
+                "name",
+                "kind",
+                "isin",
+                "exchange",
+                "currency",
+                "price_source",
+                "last_price",
+                "last_price_on",
+            ),
+            sort=("name",),
+            search=("name", "isin", "ticker", "symbol"),
+        ),
+        ListView(
+            "wealth.price",
+            ("instrument", "date", "price", "currency", "origin"),
+            sort=("-date",),
+            searchable=False,
+        ),
+        ListView(
+            "wealth.transaction",
+            ("date", "account", "kind", "instrument", "quantity", "price", "amount", "currency"),
+            sort=("-date",),
+            search=("note",),
+        ),
+        ListView(
+            "wealth.position",
+            (
+                "instrument",
+                "account",
+                "quantity",
+                "cost_basis",
+                "value_own",
+                "gain",
+                "gain_percent",
+                "price_on",
+            ),
+            sort=("instrument",),
+            searchable=False,
+        ),
+        ListView(
+            "wealth.valuation",
+            ("date", "account", "liability", "value", "currency", "origin"),
+            sort=("-date",),
+            searchable=False,
+        ),
+        ListView(
+            "wealth.snapshot",
+            ("month", "assets", "liabilities", "net_worth", "currency"),
+            sort=("-month",),
+            searchable=False,
+        ),
+        ListView("wealth.profile", ("currency",), searchable=False),
+    ),
+    forms=(
+        FormView(
+            "wealth.account",
+            (
+                FormSection("Account", ("name", "kind", "institution", "currency", "in_net_worth")),
+                FormSection("Dates", ("opened", "closed")),
+                FormSection(
+                    "Value",
+                    (
+                        "value",
+                        "positions_value",
+                        "other_value",
+                        "other_valued_on",
+                        "reporting_currency",
+                    ),
+                ),
+                FormSection("Note", ("note",)),
+            ),
+            related=(
+                RelatedList("wealth.position", "account"),
+                RelatedList("wealth.transaction", "account"),
+                RelatedList("wealth.valuation", "account"),
+            ),
+        ),
+        FormView(
+            "wealth.liability",
+            (
+                FormSection("Debt", ("name", "kind", "lender", "currency", "secured_by")),
+                FormSection("Terms", ("rate", "fixed_until", "amortisation")),
+                FormSection("Owed", ("balance", "balance_own", "valued_on")),
+                FormSection("Note", ("note",)),
+            ),
+            related=(RelatedList("wealth.valuation", "liability"),),
+        ),
+        FormView(
+            "wealth.instrument",
+            (
+                FormSection(
+                    "Instrument", ("name", "kind", "isin", "ticker", "exchange", "currency")
+                ),
+                FormSection(
+                    "Prices",
+                    ("price_source", "symbol", "last_price", "last_price_on", "price_problem"),
+                ),
+                FormSection("Note", ("note",)),
+            ),
+            related=(RelatedList("wealth.price", "instrument"),),
+        ),
+        FormView(
+            "wealth.transaction",
+            (
+                FormSection("Transaction", ("account", "kind", "date", "instrument")),
+                FormSection(
+                    "Amounts", ("quantity", "price", "amount", "fee", "tax", "currency", "rate")
+                ),
+                FormSection(
+                    "In my currency", ("amount_own", "fee_own", "tax_own", "reporting_currency")
+                ),
+                FormSection("More", ("note", "position", "origin")),
+            ),
+        ),
+        FormView(
+            "wealth.position",
+            (
+                FormSection("Position", ("instrument", "account", "quantity", "problem")),
+                FormSection("Cost", ("average_cost", "cost_basis", "realised", "income")),
+                FormSection(
+                    "Value",
+                    ("last_price", "price_on", "value", "value_own", "gain", "gain_percent"),
+                ),
+            ),
+            related=(RelatedList("wealth.transaction", "position"),),
+        ),
+    ),
+    navigation=(
+        Section(
+            "Wealth",
+            (
+                Item(
+                    "dashboard",
+                    "Dashboard",
+                    kind="page",
+                    path="/dashboard/wealth",
+                    icon="monitoring",
+                ),
+                Item(
+                    "accounts",
+                    "Accounts",
+                    "wealth.account",
+                    icon="account_balance",
+                    keywords=("bank", "depot", "pension", "net worth"),
+                ),
+                Item(
+                    "transactions",
+                    "Transactions",
+                    "wealth.transaction",
+                    icon="receipt_long",
+                    keywords=("buy", "sell", "dividend"),
+                ),
+                Item(
+                    "positions",
+                    "Positions",
+                    "wealth.position",
+                    icon="pie_chart",
+                    keywords=("holdings", "portfolio"),
+                ),
+                Item(
+                    "debts",
+                    "Debts",
+                    "wealth.liability",
+                    icon="real_estate_agent",
+                    keywords=("mortgage", "loan"),
+                ),
+                Item("valuations", "Valuations", "wealth.valuation", icon="price_check"),
+                Item(
+                    "instruments",
+                    "Instruments",
+                    "wealth.instrument",
+                    icon="show_chart",
+                    keywords=("etf", "stock", "isin", "crypto"),
+                ),
+                Item("prices", "Prices", "wealth.price", icon="timeline"),
+                Item("snapshots", "Net worth by month", "wealth.snapshot", icon="insights"),
+                Item("settings", "My currency", "wealth.profile", icon="settings"),
+                Item(
+                    "new_transaction",
+                    "New transaction",
+                    "wealth.transaction",
+                    kind="create",
+                    icon="add",
+                ),
+            ),
+        ),
+    ),
+)

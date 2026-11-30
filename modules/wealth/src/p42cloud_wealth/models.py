@@ -1,0 +1,325 @@
+"""Wealth's tables. Everything about a person's money is personal (only its owner sees it,
+administrators included); instruments and their prices are shared, since everyone needs the same
+list of what can be bought.
+
+Amounts stay in their own currency, and each also in the owner's currency ("my currency",
+`reporting_currency`), with the rate of its day: a currency's effect on a gain shows, and a total
+never adds up different currencies.
+"""
+
+from p42cloud.sdk import (
+    Boolean,
+    Choice,
+    Currency,
+    Date,
+    Formula,
+    Json,
+    Money,
+    Reference,
+    Rollup,
+    String,
+    Table,
+    Text,
+)
+from p42cloud.sdk import Decimal as Number
+
+ACCOUNT_KINDS = {
+    "bank": "Bank account",
+    "securities": "Securities account",
+    "pension": "Pension fund",
+    "pillar3a": "Pillar 3a",
+    "crypto": "Crypto",
+    "real_estate": "Real estate",
+    "vehicle": "Vehicle",
+    "other": "Other",
+}
+INSTRUMENT_KINDS = {
+    "equity_etf": "Equity ETF",
+    "bond_etf": "Bond ETF",
+    "fund": "Fund",
+    "stock": "Stock",
+    "crypto": "Crypto",
+    "other": "Other",
+}
+TRANSACTION_KINDS = {
+    "buy": "Buy",
+    "sell": "Sell",
+    "dividend": "Dividend",
+    "interest": "Interest",
+    "reward": "Reward",
+    "deposit": "Deposit",
+    "withdrawal": "Withdrawal",
+    "fee": "Fee",
+    "tax": "Tax",
+    "transfer_in": "Transfer in",
+    "transfer_out": "Transfer out",
+}
+# Kinds about an instrument, and how each changes the quantity held.
+UNITS = {"buy": 1, "transfer_in": 1, "reward": 1, "sell": -1, "transfer_out": -1, "dividend": 0}
+PRICE_SOURCES = {"none": "None (prices by hand)", "yahoo": "Yahoo", "kraken": "Kraken"}
+
+
+PROFILE = Table(
+    "profile",
+    "Wealth settings",
+    {
+        "owner": Reference("Owner", "sys.person", required=True, unique=True),
+        "currency": Currency(
+            "My currency",
+            required=True,
+            help="What totals and net worth are shown in. Set it before your first account.",
+        ),
+    },
+    label_plural="Wealth settings",
+    owner="owner",
+    display="currency",
+)
+
+ACCOUNT = Table(
+    "account",
+    "Account",
+    {
+        "owner": Reference("Owner", "sys.person", required=True),
+        "name": String("Name", max_length=100, required=True),
+        "kind": Choice("Kind", ACCOUNT_KINDS, required=True, default="securities"),
+        "institution": String("Bank or provider", max_length=100),
+        "currency": Currency("Currency", required=True),
+        "opened": Date("Opened"),
+        "closed": Date("Closed"),
+        "in_net_worth": Boolean("Counts in net worth", required=True, default=True),
+        "note": Text("Note"),
+        "reporting_currency": Currency("My currency", read_only=True),
+        "positions_value": Rollup(
+            "Holdings",
+            "wealth.position",
+            "account",
+            field="value_own",
+            currency_field="reporting_currency",
+            read_only=True,
+        ),
+        # The newest valuation: cash, or the whole account when it holds no positions.
+        "other_value": Money("Other value", currency_field="reporting_currency", read_only=True),
+        "other_valued_on": Date("Other value on", read_only=True),
+        "value": Formula(
+            "Value",
+            "coalesce(positions_value, 0) + coalesce(other_value, 0)",
+            currency_field="reporting_currency",
+        ),
+    },
+    label_plural="Accounts",
+    owner="owner",
+    display="name",
+)
+
+LIABILITY = Table(
+    "liability",
+    "Debt",
+    {
+        "owner": Reference("Owner", "sys.person", required=True),
+        "name": String("Name", max_length=100, required=True),
+        "kind": Choice(
+            "Kind",
+            {"mortgage": "Mortgage", "loan": "Loan", "other": "Other"},
+            required=True,
+            default="mortgage",
+        ),
+        "lender": String("Lender", max_length=100),
+        "currency": Currency("Currency", required=True),
+        "rate": Number("Interest rate (%)", precision=8, scale=3),
+        "fixed_until": Date("Fixed until"),
+        "amortisation": Money("Paid off a year", currency_field="currency"),
+        "secured_by": Reference("Secured by", "wealth.account"),
+        "note": Text("Note"),
+        "reporting_currency": Currency("My currency", read_only=True),
+        "balance": Money("Owed", currency_field="currency", read_only=True),
+        "balance_own": Money(
+            "Owed (my currency)", currency_field="reporting_currency", read_only=True
+        ),
+        "valued_on": Date("Owed on", read_only=True),
+    },
+    label_plural="Debts",
+    owner="owner",
+    display="name",
+)
+
+INSTRUMENT = Table(
+    "instrument",
+    "Instrument",
+    {
+        "name": String("Name", max_length=150, required=True),
+        "kind": Choice("Kind", INSTRUMENT_KINDS, required=True, default="equity_etf"),
+        "isin": String("ISIN", max_length=12),
+        "ticker": String("Ticker", max_length=20),
+        # The same fund on another exchange is another instrument, in that exchange's currency.
+        "exchange": String("Exchange", max_length=40, help="Where you buy it, like SIX."),
+        "currency": Currency("Priced in", required=True),
+        "price_source": Choice("Price source", PRICE_SOURCES, required=True, default="none"),
+        "symbol": String(
+            "Symbol at the source",
+            max_length=40,
+            help="Yahoo: VWRL.SW for VWRL on SIX in CHF. Kraken: its pair, like XBTCHF.",
+        ),
+        "last_price": Number("Last price", precision=24, scale=8, read_only=True),
+        "last_price_on": Date("Last price on", read_only=True),
+        "price_problem": Text("Price problem", read_only=True),
+        "note": Text("Note"),
+    },
+    label_plural="Instruments",
+    display="name",
+    unique_together=(("isin", "exchange"),),
+)
+
+PRICE_TABLE = Table(
+    "price",
+    "Price",
+    {
+        "instrument": Reference("Instrument", "wealth.instrument", required=True),
+        "date": Date("Date", required=True),
+        "price": Number("Price", precision=24, scale=8, required=True),
+        "currency": Currency("Currency", required=True),
+        "origin": Choice(
+            "Source",
+            {"manual": "By hand", **{k: v for k, v in PRICE_SOURCES.items() if k != "none"}},
+            required=True,
+            default="manual",
+        ),
+    },
+    label_plural="Prices",
+    display="date",
+    unique_together=(("instrument", "date"),),
+)
+
+TRANSACTION = Table(
+    "transaction",
+    "Transaction",
+    {
+        "owner": Reference("Owner", "sys.person", required=True),
+        "account": Reference("Account", "wealth.account", required=True),
+        "kind": Choice("Kind", TRANSACTION_KINDS, required=True, default="buy"),
+        "date": Date("Date", required=True),
+        "instrument": Reference("Instrument", "wealth.instrument"),
+        "quantity": Number("Quantity", precision=28, scale=10),
+        "price": Number("Price", precision=24, scale=8),
+        "currency": Currency("Currency"),
+        # Buy and sell: quantity times price, without fee and tax. Otherwise what came or went.
+        "amount": Money("Amount", currency_field="currency"),
+        "fee": Money("Fee", currency_field="currency"),
+        "tax": Money("Tax", currency_field="currency"),
+        "rate": Number(
+            "Rate to my currency",
+            precision=24,
+            scale=8,
+            help="Empty: the exchange rate of the day.",
+        ),
+        "note": Text("Note"),
+        "position": Reference("Position", "wealth.position", read_only=True),
+        "reporting_currency": Currency("My currency", read_only=True),
+        "amount_own": Money(
+            "Amount (my currency)", currency_field="reporting_currency", read_only=True
+        ),
+        "fee_own": Money("Fee (my currency)", currency_field="reporting_currency", read_only=True),
+        "tax_own": Money("Tax (my currency)", currency_field="reporting_currency", read_only=True),
+        "units": Number("Quantity change", precision=28, scale=10, read_only=True),
+        "origin": Choice(
+            "Source",
+            {"manual": "By hand", "parqet": "Parqet", "kraken": "Kraken"},
+            required=True,
+            default="manual",
+            read_only=True,
+        ),
+        "outside_id": String("Outside ID", max_length=100, read_only=True),
+    },
+    label_plural="Transactions",
+    owner="owner",
+    display="date",
+    unique_together=(("account", "outside_id"),),
+)
+
+POSITION = Table(
+    "position",
+    "Position",
+    {
+        "owner": Reference("Owner", "sys.person", required=True),
+        "account": Reference("Account", "wealth.account", required=True),
+        "instrument": Reference("Instrument", "wealth.instrument", required=True),
+        "currency": Currency("Priced in", read_only=True),
+        "reporting_currency": Currency("My currency", read_only=True),
+        "quantity": Number("Quantity", precision=28, scale=10, read_only=True),
+        "average_cost": Money(
+            "Average cost", currency_field="reporting_currency", scale=6, read_only=True
+        ),
+        "cost_basis": Money("Invested", currency_field="reporting_currency", read_only=True),
+        "realised": Money("Realised gain", currency_field="reporting_currency", read_only=True),
+        "income": Money(
+            "Dividends and interest", currency_field="reporting_currency", read_only=True
+        ),
+        "last_price": Number("Last price", precision=24, scale=8, read_only=True),
+        "price_on": Date("Price on", read_only=True),
+        "value": Money("Value", currency_field="currency", read_only=True),
+        "value_own": Money(
+            "Value (my currency)", currency_field="reporting_currency", read_only=True
+        ),
+        "gain": Formula("Gain", "value_own - cost_basis", currency_field="reporting_currency"),
+        "gain_percent": Formula(
+            "Gain (%)", "round((value_own - cost_basis) / cost_basis * 100, 2)"
+        ),
+        "problem": Text("Problem", read_only=True),
+    },
+    label_plural="Positions",
+    owner="owner",
+    display="instrument",
+    unique_together=(("account", "instrument"),),
+)
+
+VALUATION = Table(
+    "valuation",
+    "Valuation",
+    {
+        "owner": Reference("Owner", "sys.person", required=True),
+        "account": Reference("Account", "wealth.account"),
+        "liability": Reference("Debt", "wealth.liability"),
+        "date": Date("Date", required=True),
+        "value": Money("Value", currency_field="currency", required=True),
+        "currency": Currency("Currency"),
+        "origin": Choice(
+            "Source",
+            {"manual": "By hand", "statement": "Statement"},
+            required=True,
+            default="manual",
+        ),
+        "note": Text("Note"),
+    },
+    label_plural="Valuations",
+    owner="owner",
+    display="date",
+)
+
+SNAPSHOT = Table(
+    "snapshot",
+    "Net worth snapshot",
+    {
+        "owner": Reference("Owner", "sys.person", required=True),
+        "month": Date("Month", required=True),
+        "currency": Currency("Currency", required=True),
+        "assets": Money("Assets", currency_field="currency", required=True),
+        "liabilities": Money("Debts", currency_field="currency", required=True),
+        "net_worth": Money("Net worth", currency_field="currency", required=True),
+        "by_kind": Json("By account kind"),
+    },
+    label_plural="Net worth snapshots",
+    owner="owner",
+    display="month",
+    unique_together=(("owner", "month"),),
+)
+
+TABLES = (
+    PROFILE,
+    ACCOUNT,
+    LIABILITY,
+    INSTRUMENT,
+    PRICE_TABLE,
+    POSITION,
+    TRANSACTION,
+    VALUATION,
+    SNAPSHOT,
+)

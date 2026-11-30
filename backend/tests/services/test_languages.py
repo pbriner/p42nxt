@@ -240,7 +240,7 @@ async def test_over_http_administrators_export_and_import(
 
 
 @pytest.mark.parametrize(
-    "module", ["sys", "dca", "costing", "partners", "finance", "budget", "tasks"]
+    "module", ["sys", "dca", "costing", "partners", "finance", "budget", "tasks", "wealth"]
 )
 async def test_german_is_complete_for_the_core_and_our_modules(
     owner: AsyncEngine, module: str
