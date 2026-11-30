@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- **Fixed**: administrators couldn't make accounts, debts or transactions when their group
+  also held Wealth bookkeeping; they were taken for the module's own jobs.
+- **German**: the dashboard is called Übersicht in the menu, as in Budget and Finance.
+
 ## 0.1.0
 
 - **Wealth**: accounts of every kind (bank, securities, pension fund, pillar 3a, crypto, real

@@ -26,8 +26,11 @@ def invalid(field: str, message: str) -> Problem:
 
 
 def by_keeper(change: Change) -> bool:
-    """The module's jobs (its service account), not a person."""
-    return bool(change.records.access.of("wealth.snapshot", "create"))
+    """The module's jobs (its service account), not a person. Administrators may write
+    snapshots too, but stay a person (their records are theirs): they're told apart by what
+    only they may do, change settings."""
+    access = change.records.access
+    return bool(access.of("wealth.snapshot", "create")) and not access.of("sys.setting", "write")
 
 
 def _day(value: Any) -> date | None:

@@ -303,3 +303,37 @@ async def test_only_whoever_added_an_instrument_changes_it(
             "wealth.instrument", etf["sys_id"], {"ticker": "VWRL"}, etf["_etag"]
         )
     assert changed["ticker"] == "VWRL"
+
+
+async def test_an_administrator_keeps_their_own_records(
+    as_system: Acting, as_person: Acting
+) -> None:
+    # Even holding the bookkeeping role (given to Administrators by mistake), an
+    # administrator is a person, not the module's jobs.
+    ada = await saver(as_system, "Ada")
+    async with as_system() as client:
+        admins = "00000000-0000-7000-8000-000000000101"
+        keeper = await client.list(
+            "sys.role", where={"field": "name", "op": "eq", "value": "wealth.keeper"}
+        )
+        await client.create(
+            "sys.group_role", {"group": admins, "role": keeper["records"][0]["sys_id"]}
+        )
+        await client.create("sys.membership", {"group": admins, "person": ada})
+    depot = await account(as_person, ada)
+    assert str(depot["owner"]) == ada
+    etf = await instrument(as_person, ada)
+    bought = await transaction(
+        as_person,
+        ada,
+        account=depot["sys_id"],
+        kind="buy",
+        date="2026-10-25",
+        instrument=etf["sys_id"],
+        quantity="2",
+        amount="300",
+    )
+    assert bought["origin"] == "manual" and str(bought["owner"]) == ada
+    await price(as_person, ada, etf["sys_id"], "2026-11-27", "160")
+    position = await get(as_person, ada, "wealth.position", bought["position"])
+    assert Decimal(position["value"]) == 320
