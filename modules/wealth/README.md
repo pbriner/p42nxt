@@ -1,6 +1,6 @@
 # Wealth (`wealth`)
 
-Version: 0.1.1 · Last updated: 2026-11-30
+Version: 0.1.2 · Last updated: 2026-11-30
 
 ## Purpose
 
@@ -28,7 +28,7 @@ Core dependency: no
 | `wealth.transaction` | A movement on an account | account, kind (buy, sell, dividend, interest, reward, deposit, withdrawal, fee, tax, transfer in, transfer out), date, instrument, quantity, price, amount, fee, tax, currency, rate; in my currency; position | Personal; quantity times price gives the amount (or the price); the rate of the day unless given |
 | `wealth.position` | What an account holds of an instrument | quantity, average cost, invested, realised gain, income, last price, value, gain, gain % | Personal; made by the first transaction; every save works it out from its transactions and the newest price |
 | `wealth.valuation` | A value on a day | account or debt, date, value, currency, origin (by hand, statement) | Personal; the newest counts |
-| `wealth.snapshot` | Net worth at a month's end | month, currency, assets, debts, net worth, by account kind | Personal; written by the daily job |
+| `wealth.snapshot` | Net worth at a month's end | month, currency, assets, debts, net worth, by account kind | Personal; written by the daily job; a month once written isn't changed |
 
 ## Roles and access
 
@@ -54,7 +54,7 @@ Dashboard widgets: net worth, holdings, invested, gain / loss, income (figures);
 | Job | Schedule | What it does |
 |---|---|---|
 | `wealth.prices` (Read prices) | Weekday evenings, 21:30 | For each instrument with a price source: the closes since the last read (ten years of history the first time), the instrument's last price, and its positions saved again |
-| `wealth.snapshot` (Record net worth) | Daily, 23:15 | This month's snapshot for everyone with accounts or debts, made or brought up to date |
+| `wealth.snapshot` (Record net worth) | Daily, 23:15 | This month's snapshot for everyone with accounts or debts, made or brought up to date; months before with none are worked out once from the records (holdings at that month's prices, the newest valuations), back to the first transaction or valuation |
 
 ## API
 

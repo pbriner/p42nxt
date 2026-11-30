@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- **Net worth by month** starts at your first transaction or valuation: the months before the
+  first snapshot are worked out once from your records (holdings at that month's prices, the
+  newest valuations then). A holding without a price or exchange rate that month is left out.
+
 ## 0.1.1
 
 - **Fixed**: administrators couldn't make accounts, debts or transactions when their group

@@ -64,3 +64,8 @@ owe is its newest valuation.
 What the accounts that count are worth (**Counts in net worth**), less what you owe. The
 dashboard shows it now; **Net worth by month** keeps it for each month, brought up to date
 every night.
+
+The months before you started are worked out once, back to your first transaction or
+valuation: what you held then at that month's price, and the newest valuations then. A holding
+with no price or exchange rate for a month is left out of it. A month that's written stays as
+it is, so enter old transactions before the first night.

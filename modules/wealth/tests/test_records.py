@@ -259,11 +259,11 @@ async def test_net_worth_with_a_bank_account_and_a_mortgage(
     state, said = await run_job("wealth.snapshot")
     assert state == "succeeded", said
     async with as_person(sam) as client:
-        snaps = (await client.list("wealth.snapshot"))["records"]
-    assert len(snaps) == 1 and Decimal(snaps[0]["net_worth"]) == 320000
+        snaps = (await client.list("wealth.snapshot", sort=["-month"]))["records"]
+    assert Decimal(snaps[0]["net_worth"]) == 320000
     await run_job("wealth.snapshot")  # the same month: brought up to date, not doubled
     async with as_person(sam) as client:
-        assert len((await client.list("wealth.snapshot"))["records"]) == 1
+        assert len((await client.list("wealth.snapshot"))["records"]) == len(snaps)
 
 
 async def test_a_deleted_valuation_leaves_the_account_and_currency_stays(
@@ -337,3 +337,57 @@ async def test_an_administrator_keeps_their_own_records(
     await price(as_person, ada, etf["sys_id"], "2026-11-27", "160")
     position = await get(as_person, ada, "wealth.position", bought["position"])
     assert Decimal(position["value"]) == 320
+
+
+async def test_months_before_the_first_snapshot_are_worked_out_once(
+    as_system: Acting, as_person: Acting, run_job: RunJob
+) -> None:
+    sam = await saver(as_system)
+    depot = await account(as_person, sam)
+    bank = await account(as_person, sam, name="Bank", kind="bank")
+    etf = await instrument(as_person, sam)
+    for day, quantity, amount in (("2026-06-10", "10", "1000"), ("2026-08-10", "5", "550")):
+        await transaction(
+            as_person,
+            sam,
+            account=depot["sys_id"],
+            kind="buy",
+            date=day,
+            instrument=etf["sys_id"],
+            quantity=quantity,
+            amount=amount,
+        )
+    await price(as_person, sam, etf["sys_id"], "2026-06-30", "100")
+    await price(as_person, sam, etf["sys_id"], "2026-07-31", "105")
+    async with as_person(sam) as client:
+        await client.create(
+            "wealth.valuation", {"account": bank["sys_id"], "date": "2026-07-15", "value": "500"}
+        )
+        debt = await client.create("wealth.liability", {"name": "Loan"})
+        await client.create(
+            "wealth.valuation", {"liability": debt["sys_id"], "date": "2026-08-01", "value": "200"}
+        )
+    state, said = await run_job("wealth.snapshot")
+    assert state == "succeeded" and "earlier month" in str(said), said
+
+    async def months() -> dict[str, dict[str, object]]:
+        async with as_person(sam) as client:
+            found = (await client.list("wealth.snapshot", limit=100))["records"]
+        return {str(s["month"])[:10]: s for s in found}
+
+    found = await months()
+    june, july, august = found["2026-06-30"], found["2026-07-31"], found["2026-08-31"]
+    assert Decimal(str(june["assets"])) == 1000  # 10 at 100
+    assert Decimal(str(july["assets"])) == 1550  # 10 at 105, and the bank
+    assert Decimal(str(august["assets"])) == 2075 and Decimal(str(august["liabilities"])) == 200
+    assert Decimal(str(august["net_worth"])) == 1875  # 15 at 105 (the newest), 500, less 200
+    assert "2026-05-31" not in found
+
+    # A month already recorded stays as it was.
+    async with as_person(sam) as client:
+        await client.create(
+            "wealth.valuation", {"account": bank["sys_id"], "date": "2026-06-01", "value": "9"}
+        )
+    await run_job("wealth.snapshot")
+    again = await months()
+    assert len(again) == len(found) and again["2026-06-30"]["assets"] == june["assets"]
