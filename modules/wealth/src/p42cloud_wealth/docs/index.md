@@ -1,0 +1,66 @@
+# Wealth
+
+Keep track of what you own and owe: bank accounts, your securities account, pension fund,
+pillar 3a, crypto, your house, and your mortgage. Wealth shows what your investments are worth,
+what they cost, and your net worth, month by month. Nobody else sees your records,
+administrators included.
+
+## First steps
+
+1. **My currency** (optional): totals and net worth are shown in it. It starts as the
+   installation's main currency. Set it before your first account; it can't change afterwards.
+2. **Accounts** → New: a name (like "Saxo"), the kind and its currency.
+3. **Instruments**: what you buy. Make one per listing, in the currency you buy it in: VWRL on
+   SIX in CHF is not the same as VWRL in London. Others may have made it already; instruments
+   are shared.
+4. **Transactions** → New transaction: the account, the kind (buy, sell, dividend …), the date,
+   the instrument, the quantity and the amount (or the price), and the fee.
+
+## Monthly savings
+
+Open last month's buy and press **Repeat**: give the date and, if they changed, the amount and
+the quantity. The rest (account, instrument, fee) stays the same.
+
+## Positions
+
+What an account holds of an instrument. Wealth works it out from the transactions, at
+**average cost**: each buy blends into the average price, a sale keeps it and shows the
+**realised gain**. **Invested** is what you still hold cost; **Gain** is what it's worth now
+less that. Dividends and interest are counted apart.
+
+## Other currencies
+
+Amounts stay in their own currency. Each is also shown in your currency, with the exchange
+rate of its day (from the installation's exchange rates), or the rate you type in. An ETF you
+buy in CHF needs no rate at all.
+
+## Prices
+
+Without prices, your holdings have no value. Enter prices by hand under **Prices**, or let an
+administrator set up the price feeds once for the installation (Connections → New):
+
+- **Yahoo prices**: for shares and ETFs. On the instrument choose **Yahoo** and the symbol,
+  like `VWRL.SW` for VWRL on SIX in CHF.
+- **Kraken prices**: for crypto. On the instrument choose **Kraken** and the pair, like
+  `XBTCHF` for bitcoin in CHF.
+
+Prices are read on weekday evenings; the first time, their history too. Only the symbol is sent.
+A feed that prices a symbol in another currency than the instrument's is refused, and the
+instrument says why: choose the listing in your currency.
+
+## Values without prices
+
+Your bank account, pension fund, house or car have no price. Give them a **Valuation**: a value
+on a day, from a statement or your own estimate. The newest one counts. A securities account
+can have one too, for the cash it holds.
+
+## Debts
+
+**Debts** → New: a mortgage or a loan, with its rate and what you pay off a year. What you still
+owe is its newest valuation.
+
+## Net worth
+
+What the accounts that count are worth (**Counts in net worth**), less what you owe. The
+dashboard shows it now; **Net worth by month** keeps it for each month, brought up to date
+every night.

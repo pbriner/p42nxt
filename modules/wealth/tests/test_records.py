@@ -1,0 +1,305 @@
+"""Accounts, transactions and positions as a person keeps them, and only they see them."""
+
+from decimal import Decimal
+
+import pytest
+from p42cloud.sdk import Problem
+from p42cloud.sdk.testing import CallRoute, RunJob
+
+from tests.helpers import Acting, account, get, instrument, price, saver, transaction
+
+
+async def test_monthly_buys_make_a_position_at_average_cost(
+    as_system: Acting, as_person: Acting
+) -> None:
+    sam = await saver(as_system)
+    depot = await account(as_person, sam)
+    assert depot["currency"] == "CHF" and depot["reporting_currency"] == "CHF"
+    vwrl = await instrument(as_person, sam, isin="ie00b3rbwm25", symbol="VWRL.SW")
+    assert vwrl["isin"] == "IE00B3RBWM25"
+    first = await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="buy",
+        date="2026-09-25",
+        instrument=vwrl["sys_id"],
+        quantity="4",
+        amount="560",
+        fee="5",
+    )
+    assert Decimal(first["price"]) == 140
+    assert first["currency"] == "CHF" and Decimal(first["amount_own"]) == 560
+    await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="buy",
+        date="2026-10-25",
+        instrument=vwrl["sys_id"],
+        quantity="3",
+        price="150",
+        fee="5",
+    )
+    position = await get(as_person, sam, "wealth.position", first["position"])
+    assert Decimal(position["quantity"]) == 7
+    assert Decimal(position["cost_basis"]) == 560 + 5 + 450 + 5
+    assert position["value_own"] is None and position["problem"] == "No price yet."
+    await price(as_person, sam, vwrl["sys_id"], "2026-11-27", "146.30")
+    # Entered by hand, a price values the person's positions at once.
+    position = await get(as_person, sam, "wealth.position", first["position"])
+    assert Decimal(position["value_own"]) == Decimal("1024.10")
+    assert Decimal(position["gain"]) == Decimal("1024.10") - 1020
+    depot = await get(as_person, sam, "wealth.account", depot["sys_id"])
+    assert Decimal(depot["value"]) == Decimal("1024.10")
+
+
+async def test_a_sale_books_a_realised_gain_and_deleting_undoes_it(
+    as_system: Acting, as_person: Acting
+) -> None:
+    sam = await saver(as_system)
+    depot = await account(as_person, sam)
+    etf = await instrument(as_person, sam)
+    buy = await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="buy",
+        date="2026-01-05",
+        instrument=etf["sys_id"],
+        quantity="10",
+        amount="1000",
+    )
+    sale = await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="sell",
+        date="2026-06-05",
+        instrument=etf["sys_id"],
+        quantity="4",
+        amount="480",
+        fee="2",
+    )
+    position = await get(as_person, sam, "wealth.position", buy["position"])
+    assert (Decimal(position["quantity"]), Decimal(position["realised"])) == (6, 78)
+    async with as_person(sam) as client:
+        await client.delete("wealth.transaction", sale["sys_id"], sale["_etag"])
+    position = await get(as_person, sam, "wealth.position", buy["position"])
+    assert (Decimal(position["quantity"]), Decimal(position["realised"])) == (10, 0)
+
+
+async def test_what_a_transaction_needs(as_system: Acting, as_person: Acting) -> None:
+    sam = await saver(as_system)
+    depot = await account(as_person, sam)
+    etf = await instrument(as_person, sam)
+    for wrong, field in (
+        ({"kind": "buy", "quantity": "1", "amount": "10"}, "instrument"),
+        ({"kind": "buy", "instrument": etf["sys_id"], "amount": "10"}, "quantity"),
+        ({"kind": "buy", "instrument": etf["sys_id"], "quantity": "-1", "amount": "1"}, "quantity"),
+        ({"kind": "deposit"}, "amount"),
+    ):
+        with pytest.raises(Problem) as refused:
+            await transaction(as_person, sam, account=depot["sys_id"], date="2026-01-05", **wrong)
+        assert refused.value.errors and refused.value.errors[0].field == field
+    deposit = await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="deposit",
+        date="2026-01-05",
+        amount="500",
+        instrument=etf["sys_id"],
+    )
+    assert deposit["instrument"] is None and deposit["position"] is None
+
+
+async def test_another_currency_uses_the_rate_of_the_day(
+    as_system: Acting, as_person: Acting
+) -> None:
+    sam = await saver(as_system)
+    async with as_system() as client:
+        await client.create(
+            "sys.exchange_rate",
+            {"date": "2026-03-02", "currency": "USD", "base": "CHF", "rate": "0.8"},
+        )
+    kraken = await account(as_person, sam, name="Kraken", kind="crypto", currency="USD")
+    btc = await instrument(as_person, sam, name="Bitcoin", kind="crypto", currency="USD")
+    bought = await transaction(
+        as_person,
+        sam,
+        account=kraken["sys_id"],
+        kind="buy",
+        date="2026-03-03",
+        instrument=btc["sys_id"],
+        quantity="0.01",
+        amount="900",
+        fee="2",
+    )
+    assert bought["currency"] == "USD"
+    assert Decimal(bought["amount_own"]) == 720 and Decimal(bought["fee_own"]) == Decimal("1.6")
+    with pytest.raises(Problem) as refused:
+        await transaction(
+            as_person,
+            sam,
+            account=kraken["sys_id"],
+            kind="buy",
+            date="2025-01-03",
+            instrument=btc["sys_id"],
+            quantity="0.01",
+            amount="900",
+        )
+    assert refused.value.errors and refused.value.errors[0].field == "rate"
+    given = await transaction(
+        as_person,
+        sam,
+        account=kraken["sys_id"],
+        kind="buy",
+        date="2025-01-03",
+        instrument=btc["sys_id"],
+        quantity="0.01",
+        amount="900",
+        rate="0.9",
+    )
+    assert Decimal(given["amount_own"]) == 810
+
+
+async def test_nobody_else_sees_it(as_system: Acting, as_person: Acting) -> None:
+    sam, kim = await saver(as_system), await saver(as_system, "Kim")
+    depot = await account(as_person, sam)
+    etf = await instrument(as_person, sam)
+    buy = await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="buy",
+        date="2026-01-05",
+        instrument=etf["sys_id"],
+        quantity="1",
+        amount="100",
+    )
+    async with as_person(kim) as client:
+        for table in ("wealth.account", "wealth.transaction", "wealth.position"):
+            assert (await client.list(table))["records"] == []
+        assert (
+            await client.list(
+                "wealth.instrument", where={"field": "sys_id", "op": "eq", "value": etf["sys_id"]}
+            )
+        )["records"]  # shared
+        with pytest.raises(Problem):  # not into someone else's account
+            await client.create(
+                "wealth.transaction",
+                {
+                    "account": depot["sys_id"],
+                    "kind": "deposit",
+                    "date": "2026-01-05",
+                    "amount": "1",
+                },
+            )
+    assert buy["owner"] == sam
+
+
+async def test_repeat_enters_the_monthly_buy_again(as_system: Acting, as_person: Acting) -> None:
+    sam = await saver(as_system)
+    depot = await account(as_person, sam)
+    etf = await instrument(as_person, sam)
+    buy = await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="buy",
+        date="2026-10-25",
+        instrument=etf["sys_id"],
+        quantity="3",
+        amount="450",
+        fee="5",
+    )
+    async with as_person(sam) as client:
+        said = await client.action(
+            "wealth.transaction",
+            buy["sys_id"],
+            "wealth.repeat",
+            {"date": "2026-11-25", "quantity": "3.1"},
+        )
+        assert "2026-11-25" in str(said)
+        again = (
+            await client.list(
+                "wealth.transaction", where={"field": "date", "op": "eq", "value": "2026-11-25"}
+            )
+        )["records"][0]
+    assert (again["amount"], again["fee"], again["kind"]) == (buy["amount"], buy["fee"], "buy")
+    assert Decimal(again["quantity"]) == Decimal("3.1")
+    assert again["position"] == buy["position"]
+
+
+async def test_net_worth_with_a_bank_account_and_a_mortgage(
+    as_system: Acting, as_person: Acting, run_job: RunJob, call_route: CallRoute
+) -> None:
+    sam = await saver(as_system)
+    bank = await account(as_person, sam, name="UBS", kind="bank")
+    house = await account(as_person, sam, name="House", kind="real_estate")
+    async with as_person(sam) as client:
+        mortgage = await client.create(
+            "wealth.liability", {"name": "Mortgage", "secured_by": house["sys_id"]}
+        )
+        for target, value in (
+            (("account", bank["sys_id"]), "20000"),
+            (("account", house["sys_id"]), "900000"),
+            (("liability", mortgage["sys_id"]), "600000"),
+        ):
+            await client.create(
+                "wealth.valuation", {target[0]: target[1], "date": "2026-11-01", "value": value}
+            )
+        with pytest.raises(Problem):
+            await client.create("wealth.valuation", {"date": "2026-11-01", "value": "1"})
+    found = await call_route(sam, "GET", "/wealth/widget/net_worth")
+    assert found["value"] == 320000 and found["unit"] == "CHF"
+    kinds = await call_route(sam, "GET", "/wealth/widget/by_kind")
+    assert [p["key"] for p in kinds["points"]] == ["real_estate", "bank"]
+    state, said = await run_job("wealth.snapshot")
+    assert state == "succeeded", said
+    async with as_person(sam) as client:
+        snaps = (await client.list("wealth.snapshot"))["records"]
+    assert len(snaps) == 1 and Decimal(snaps[0]["net_worth"]) == 320000
+    await run_job("wealth.snapshot")  # the same month: brought up to date, not doubled
+    async with as_person(sam) as client:
+        assert len((await client.list("wealth.snapshot"))["records"]) == 1
+
+
+async def test_a_deleted_valuation_leaves_the_account_and_currency_stays(
+    as_system: Acting, as_person: Acting
+) -> None:
+    sam = await saver(as_system)
+    async with as_person(sam) as client:
+        profile = await client.create("wealth.profile", {"currency": "EUR"})
+    bank = await account(as_person, sam, name="Bank", kind="bank")
+    assert bank["currency"] == "EUR" and bank["reporting_currency"] == "EUR"
+    async with as_person(sam) as client:
+        valued = await client.create(
+            "wealth.valuation", {"account": bank["sys_id"], "date": "2026-11-01", "value": "100"}
+        )
+        assert Decimal((await client.get("wealth.account", bank["sys_id"]))["value"]) == 100
+        await client.delete("wealth.valuation", valued["sys_id"], valued["_etag"])
+        assert Decimal((await client.get("wealth.account", bank["sys_id"]))["value"]) == 0
+        with pytest.raises(Problem) as refused:
+            await client.update(
+                "wealth.profile", profile["sys_id"], {"currency": "CHF"}, profile["_etag"]
+            )
+        assert refused.value.errors and refused.value.errors[0].field == "currency"
+
+
+async def test_only_whoever_added_an_instrument_changes_it(
+    as_system: Acting, as_person: Acting
+) -> None:
+    sam, kim = await saver(as_system), await saver(as_system, "Kim")
+    etf = await instrument(as_person, sam)
+    async with as_person(kim) as client:
+        with pytest.raises(Problem):
+            await client.update(
+                "wealth.instrument", etf["sys_id"], {"currency": "USD"}, etf["_etag"]
+            )
+    async with as_person(sam) as client:
+        changed = await client.update(
+            "wealth.instrument", etf["sys_id"], {"ticker": "VWRL"}, etf["_etag"]
+        )
+    assert changed["ticker"] == "VWRL"

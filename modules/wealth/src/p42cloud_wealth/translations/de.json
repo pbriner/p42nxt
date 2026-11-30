@@ -1,0 +1,1246 @@
+{
+ "language": "de",
+ "module": "wealth",
+ "texts": [
+  {
+   "key": "sys.connection_type|wealth.kraken_prices|label",
+   "english": "Kraken prices",
+   "text": "Kraken-Kurse"
+  },
+  {
+   "key": "sys.connection_type|wealth.yahoo|label",
+   "english": "Yahoo prices",
+   "text": "Yahoo-Kurse"
+  },
+  {
+   "key": "sys.field|wealth.account.closed|label",
+   "english": "Closed",
+   "text": "Geschlossen"
+  },
+  {
+   "key": "sys.field|wealth.account.currency|label",
+   "english": "Currency",
+   "text": "Währung"
+  },
+  {
+   "key": "sys.field|wealth.account.in_net_worth|label",
+   "english": "Counts in net worth",
+   "text": "Zählt zum Nettovermögen"
+  },
+  {
+   "key": "sys.field|wealth.account.institution|label",
+   "english": "Bank or provider",
+   "text": "Bank oder Anbieter"
+  },
+  {
+   "key": "sys.field|wealth.account.kind|choice:bank",
+   "english": "Bank account",
+   "text": "Bankkonto"
+  },
+  {
+   "key": "sys.field|wealth.account.kind|choice:crypto",
+   "english": "Crypto",
+   "text": "Krypto"
+  },
+  {
+   "key": "sys.field|wealth.account.kind|choice:other",
+   "english": "Other",
+   "text": "Anderes"
+  },
+  {
+   "key": "sys.field|wealth.account.kind|choice:pension",
+   "english": "Pension fund",
+   "text": "Pensionskasse"
+  },
+  {
+   "key": "sys.field|wealth.account.kind|choice:pillar3a",
+   "english": "Pillar 3a",
+   "text": "Säule 3a"
+  },
+  {
+   "key": "sys.field|wealth.account.kind|choice:real_estate",
+   "english": "Real estate",
+   "text": "Immobilie"
+  },
+  {
+   "key": "sys.field|wealth.account.kind|choice:securities",
+   "english": "Securities account",
+   "text": "Wertschriftendepot"
+  },
+  {
+   "key": "sys.field|wealth.account.kind|choice:vehicle",
+   "english": "Vehicle",
+   "text": "Fahrzeug"
+  },
+  {
+   "key": "sys.field|wealth.account.kind|label",
+   "english": "Kind",
+   "text": "Art"
+  },
+  {
+   "key": "sys.field|wealth.account.name|label",
+   "english": "Name",
+   "text": "Name"
+  },
+  {
+   "key": "sys.field|wealth.account.note|label",
+   "english": "Note",
+   "text": "Notiz"
+  },
+  {
+   "key": "sys.field|wealth.account.opened|label",
+   "english": "Opened",
+   "text": "Eröffnet"
+  },
+  {
+   "key": "sys.field|wealth.account.other_valued_on|label",
+   "english": "Other value on",
+   "text": "Weiterer Wert am"
+  },
+  {
+   "key": "sys.field|wealth.account.other_value|label",
+   "english": "Other value",
+   "text": "Weiterer Wert"
+  },
+  {
+   "key": "sys.field|wealth.account.owner|label",
+   "english": "Owner",
+   "text": "Besitzer"
+  },
+  {
+   "key": "sys.field|wealth.account.positions_value|label",
+   "english": "Holdings",
+   "text": "Bestände"
+  },
+  {
+   "key": "sys.field|wealth.account.reporting_currency|label",
+   "english": "My currency",
+   "text": "Meine Währung"
+  },
+  {
+   "key": "sys.field|wealth.account.value|label",
+   "english": "Value",
+   "text": "Wert"
+  },
+  {
+   "key": "sys.field|wealth.instrument.currency|label",
+   "english": "Priced in",
+   "text": "Kurs in"
+  },
+  {
+   "key": "sys.field|wealth.instrument.exchange|help",
+   "english": "Where you buy it, like SIX.",
+   "text": "Wo Sie es kaufen, zum Beispiel SIX."
+  },
+  {
+   "key": "sys.field|wealth.instrument.exchange|label",
+   "english": "Exchange",
+   "text": "Börse"
+  },
+  {
+   "key": "sys.field|wealth.instrument.isin|label",
+   "english": "ISIN",
+   "text": "ISIN"
+  },
+  {
+   "key": "sys.field|wealth.instrument.kind|choice:bond_etf",
+   "english": "Bond ETF",
+   "text": "Obligationen-ETF"
+  },
+  {
+   "key": "sys.field|wealth.instrument.kind|choice:crypto",
+   "english": "Crypto",
+   "text": "Krypto"
+  },
+  {
+   "key": "sys.field|wealth.instrument.kind|choice:equity_etf",
+   "english": "Equity ETF",
+   "text": "Aktien-ETF"
+  },
+  {
+   "key": "sys.field|wealth.instrument.kind|choice:fund",
+   "english": "Fund",
+   "text": "Fonds"
+  },
+  {
+   "key": "sys.field|wealth.instrument.kind|choice:other",
+   "english": "Other",
+   "text": "Anderes"
+  },
+  {
+   "key": "sys.field|wealth.instrument.kind|choice:stock",
+   "english": "Stock",
+   "text": "Aktie"
+  },
+  {
+   "key": "sys.field|wealth.instrument.kind|label",
+   "english": "Kind",
+   "text": "Art"
+  },
+  {
+   "key": "sys.field|wealth.instrument.last_price_on|label",
+   "english": "Last price on",
+   "text": "Letzter Kurs am"
+  },
+  {
+   "key": "sys.field|wealth.instrument.last_price|label",
+   "english": "Last price",
+   "text": "Letzter Kurs"
+  },
+  {
+   "key": "sys.field|wealth.instrument.name|label",
+   "english": "Name",
+   "text": "Name"
+  },
+  {
+   "key": "sys.field|wealth.instrument.note|label",
+   "english": "Note",
+   "text": "Notiz"
+  },
+  {
+   "key": "sys.field|wealth.instrument.price_problem|label",
+   "english": "Price problem",
+   "text": "Problem mit dem Kurs"
+  },
+  {
+   "key": "sys.field|wealth.instrument.price_source|choice:kraken",
+   "english": "Kraken",
+   "text": "Kraken"
+  },
+  {
+   "key": "sys.field|wealth.instrument.price_source|choice:none",
+   "english": "None (prices by hand)",
+   "text": "Keine (Kurse von Hand)"
+  },
+  {
+   "key": "sys.field|wealth.instrument.price_source|choice:yahoo",
+   "english": "Yahoo",
+   "text": "Yahoo"
+  },
+  {
+   "key": "sys.field|wealth.instrument.price_source|label",
+   "english": "Price source",
+   "text": "Kursquelle"
+  },
+  {
+   "key": "sys.field|wealth.instrument.symbol|help",
+   "english": "Yahoo: VWRL.SW for VWRL on SIX in CHF. Kraken: its pair, like XBTCHF.",
+   "text": "Yahoo: VWRL.SW für VWRL an der SIX in CHF. Kraken: das Paar, zum Beispiel XBTCHF."
+  },
+  {
+   "key": "sys.field|wealth.instrument.symbol|label",
+   "english": "Symbol at the source",
+   "text": "Symbol bei der Quelle"
+  },
+  {
+   "key": "sys.field|wealth.instrument.ticker|label",
+   "english": "Ticker",
+   "text": "Ticker"
+  },
+  {
+   "key": "sys.field|wealth.liability.amortisation|label",
+   "english": "Paid off a year",
+   "text": "Amortisation pro Jahr"
+  },
+  {
+   "key": "sys.field|wealth.liability.balance_own|label",
+   "english": "Owed (my currency)",
+   "text": "Geschuldet (meine Währung)"
+  },
+  {
+   "key": "sys.field|wealth.liability.balance|label",
+   "english": "Owed",
+   "text": "Geschuldet"
+  },
+  {
+   "key": "sys.field|wealth.liability.currency|label",
+   "english": "Currency",
+   "text": "Währung"
+  },
+  {
+   "key": "sys.field|wealth.liability.fixed_until|label",
+   "english": "Fixed until",
+   "text": "Fest bis"
+  },
+  {
+   "key": "sys.field|wealth.liability.kind|choice:loan",
+   "english": "Loan",
+   "text": "Darlehen"
+  },
+  {
+   "key": "sys.field|wealth.liability.kind|choice:mortgage",
+   "english": "Mortgage",
+   "text": "Hypothek"
+  },
+  {
+   "key": "sys.field|wealth.liability.kind|choice:other",
+   "english": "Other",
+   "text": "Anderes"
+  },
+  {
+   "key": "sys.field|wealth.liability.kind|label",
+   "english": "Kind",
+   "text": "Art"
+  },
+  {
+   "key": "sys.field|wealth.liability.lender|label",
+   "english": "Lender",
+   "text": "Kreditgeber"
+  },
+  {
+   "key": "sys.field|wealth.liability.name|label",
+   "english": "Name",
+   "text": "Name"
+  },
+  {
+   "key": "sys.field|wealth.liability.note|label",
+   "english": "Note",
+   "text": "Notiz"
+  },
+  {
+   "key": "sys.field|wealth.liability.owner|label",
+   "english": "Owner",
+   "text": "Besitzer"
+  },
+  {
+   "key": "sys.field|wealth.liability.rate|label",
+   "english": "Interest rate (%)",
+   "text": "Zinssatz (%)"
+  },
+  {
+   "key": "sys.field|wealth.liability.reporting_currency|label",
+   "english": "My currency",
+   "text": "Meine Währung"
+  },
+  {
+   "key": "sys.field|wealth.liability.secured_by|label",
+   "english": "Secured by",
+   "text": "Gesichert durch"
+  },
+  {
+   "key": "sys.field|wealth.liability.valued_on|label",
+   "english": "Owed on",
+   "text": "Geschuldet am"
+  },
+  {
+   "key": "sys.field|wealth.position.account|label",
+   "english": "Account",
+   "text": "Konto"
+  },
+  {
+   "key": "sys.field|wealth.position.average_cost|label",
+   "english": "Average cost",
+   "text": "Durchschnittlicher Einstand"
+  },
+  {
+   "key": "sys.field|wealth.position.cost_basis|label",
+   "english": "Invested",
+   "text": "Investiert"
+  },
+  {
+   "key": "sys.field|wealth.position.currency|label",
+   "english": "Priced in",
+   "text": "Kurs in"
+  },
+  {
+   "key": "sys.field|wealth.position.gain_percent|label",
+   "english": "Gain (%)",
+   "text": "Gewinn (%)"
+  },
+  {
+   "key": "sys.field|wealth.position.gain|label",
+   "english": "Gain",
+   "text": "Gewinn"
+  },
+  {
+   "key": "sys.field|wealth.position.income|label",
+   "english": "Dividends and interest",
+   "text": "Dividenden und Zinsen"
+  },
+  {
+   "key": "sys.field|wealth.position.instrument|label",
+   "english": "Instrument",
+   "text": "Anlage"
+  },
+  {
+   "key": "sys.field|wealth.position.last_price|label",
+   "english": "Last price",
+   "text": "Letzter Kurs"
+  },
+  {
+   "key": "sys.field|wealth.position.owner|label",
+   "english": "Owner",
+   "text": "Besitzer"
+  },
+  {
+   "key": "sys.field|wealth.position.price_on|label",
+   "english": "Price on",
+   "text": "Kurs am"
+  },
+  {
+   "key": "sys.field|wealth.position.problem|label",
+   "english": "Problem",
+   "text": "Problem"
+  },
+  {
+   "key": "sys.field|wealth.position.quantity|label",
+   "english": "Quantity",
+   "text": "Menge"
+  },
+  {
+   "key": "sys.field|wealth.position.realised|label",
+   "english": "Realised gain",
+   "text": "Realisierter Gewinn"
+  },
+  {
+   "key": "sys.field|wealth.position.reporting_currency|label",
+   "english": "My currency",
+   "text": "Meine Währung"
+  },
+  {
+   "key": "sys.field|wealth.position.value_own|label",
+   "english": "Value (my currency)",
+   "text": "Wert (meine Währung)"
+  },
+  {
+   "key": "sys.field|wealth.position.value|label",
+   "english": "Value",
+   "text": "Wert"
+  },
+  {
+   "key": "sys.field|wealth.price.currency|label",
+   "english": "Currency",
+   "text": "Währung"
+  },
+  {
+   "key": "sys.field|wealth.price.date|label",
+   "english": "Date",
+   "text": "Datum"
+  },
+  {
+   "key": "sys.field|wealth.price.instrument|label",
+   "english": "Instrument",
+   "text": "Anlage"
+  },
+  {
+   "key": "sys.field|wealth.price.origin|choice:kraken",
+   "english": "Kraken",
+   "text": "Kraken"
+  },
+  {
+   "key": "sys.field|wealth.price.origin|choice:manual",
+   "english": "By hand",
+   "text": "Von Hand"
+  },
+  {
+   "key": "sys.field|wealth.price.origin|choice:yahoo",
+   "english": "Yahoo",
+   "text": "Yahoo"
+  },
+  {
+   "key": "sys.field|wealth.price.origin|label",
+   "english": "Source",
+   "text": "Quelle"
+  },
+  {
+   "key": "sys.field|wealth.price.price|label",
+   "english": "Price",
+   "text": "Kurs"
+  },
+  {
+   "key": "sys.field|wealth.profile.currency|help",
+   "english": "What totals and net worth are shown in. Set it before your first account.",
+   "text": "Darin werden Summen und Nettovermögen gezeigt. Legen Sie sie vor dem ersten Konto fest."
+  },
+  {
+   "key": "sys.field|wealth.profile.currency|label",
+   "english": "My currency",
+   "text": "Meine Währung"
+  },
+  {
+   "key": "sys.field|wealth.profile.owner|label",
+   "english": "Owner",
+   "text": "Besitzer"
+  },
+  {
+   "key": "sys.field|wealth.snapshot.assets|label",
+   "english": "Assets",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.field|wealth.snapshot.by_kind|label",
+   "english": "By account kind",
+   "text": "Nach Kontoart"
+  },
+  {
+   "key": "sys.field|wealth.snapshot.currency|label",
+   "english": "Currency",
+   "text": "Währung"
+  },
+  {
+   "key": "sys.field|wealth.snapshot.liabilities|label",
+   "english": "Debts",
+   "text": "Schulden"
+  },
+  {
+   "key": "sys.field|wealth.snapshot.month|label",
+   "english": "Month",
+   "text": "Monat"
+  },
+  {
+   "key": "sys.field|wealth.snapshot.net_worth|label",
+   "english": "Net worth",
+   "text": "Nettovermögen"
+  },
+  {
+   "key": "sys.field|wealth.snapshot.owner|label",
+   "english": "Owner",
+   "text": "Besitzer"
+  },
+  {
+   "key": "sys.field|wealth.transaction.account|label",
+   "english": "Account",
+   "text": "Konto"
+  },
+  {
+   "key": "sys.field|wealth.transaction.amount_own|label",
+   "english": "Amount (my currency)",
+   "text": "Betrag (meine Währung)"
+  },
+  {
+   "key": "sys.field|wealth.transaction.amount|label",
+   "english": "Amount",
+   "text": "Betrag"
+  },
+  {
+   "key": "sys.field|wealth.transaction.currency|label",
+   "english": "Currency",
+   "text": "Währung"
+  },
+  {
+   "key": "sys.field|wealth.transaction.date|label",
+   "english": "Date",
+   "text": "Datum"
+  },
+  {
+   "key": "sys.field|wealth.transaction.fee_own|label",
+   "english": "Fee (my currency)",
+   "text": "Gebühr (meine Währung)"
+  },
+  {
+   "key": "sys.field|wealth.transaction.fee|label",
+   "english": "Fee",
+   "text": "Gebühr"
+  },
+  {
+   "key": "sys.field|wealth.transaction.instrument|label",
+   "english": "Instrument",
+   "text": "Anlage"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|choice:buy",
+   "english": "Buy",
+   "text": "Kauf"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|choice:deposit",
+   "english": "Deposit",
+   "text": "Einzahlung"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|choice:dividend",
+   "english": "Dividend",
+   "text": "Dividende"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|choice:fee",
+   "english": "Fee",
+   "text": "Gebühr"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|choice:interest",
+   "english": "Interest",
+   "text": "Zins"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|choice:reward",
+   "english": "Reward",
+   "text": "Belohnung"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|choice:sell",
+   "english": "Sell",
+   "text": "Verkauf"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|choice:tax",
+   "english": "Tax",
+   "text": "Steuer"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|choice:transfer_in",
+   "english": "Transfer in",
+   "text": "Übertrag ein"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|choice:transfer_out",
+   "english": "Transfer out",
+   "text": "Übertrag aus"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|choice:withdrawal",
+   "english": "Withdrawal",
+   "text": "Auszahlung"
+  },
+  {
+   "key": "sys.field|wealth.transaction.kind|label",
+   "english": "Kind",
+   "text": "Art"
+  },
+  {
+   "key": "sys.field|wealth.transaction.note|label",
+   "english": "Note",
+   "text": "Notiz"
+  },
+  {
+   "key": "sys.field|wealth.transaction.origin|choice:kraken",
+   "english": "Kraken",
+   "text": "Kraken"
+  },
+  {
+   "key": "sys.field|wealth.transaction.origin|choice:manual",
+   "english": "By hand",
+   "text": "Von Hand"
+  },
+  {
+   "key": "sys.field|wealth.transaction.origin|choice:parqet",
+   "english": "Parqet",
+   "text": "Parqet"
+  },
+  {
+   "key": "sys.field|wealth.transaction.origin|label",
+   "english": "Source",
+   "text": "Quelle"
+  },
+  {
+   "key": "sys.field|wealth.transaction.outside_id|label",
+   "english": "Outside ID",
+   "text": "Externe ID"
+  },
+  {
+   "key": "sys.field|wealth.transaction.owner|label",
+   "english": "Owner",
+   "text": "Besitzer"
+  },
+  {
+   "key": "sys.field|wealth.transaction.position|label",
+   "english": "Position",
+   "text": "Position"
+  },
+  {
+   "key": "sys.field|wealth.transaction.price|label",
+   "english": "Price",
+   "text": "Kurs"
+  },
+  {
+   "key": "sys.field|wealth.transaction.quantity|label",
+   "english": "Quantity",
+   "text": "Menge"
+  },
+  {
+   "key": "sys.field|wealth.transaction.rate|help",
+   "english": "Empty: the exchange rate of the day.",
+   "text": "Leer: der Wechselkurs des Tages."
+  },
+  {
+   "key": "sys.field|wealth.transaction.rate|label",
+   "english": "Rate to my currency",
+   "text": "Kurs zu meiner Währung"
+  },
+  {
+   "key": "sys.field|wealth.transaction.reporting_currency|label",
+   "english": "My currency",
+   "text": "Meine Währung"
+  },
+  {
+   "key": "sys.field|wealth.transaction.tax_own|label",
+   "english": "Tax (my currency)",
+   "text": "Steuer (meine Währung)"
+  },
+  {
+   "key": "sys.field|wealth.transaction.tax|label",
+   "english": "Tax",
+   "text": "Steuer"
+  },
+  {
+   "key": "sys.field|wealth.transaction.units|label",
+   "english": "Quantity change",
+   "text": "Mengenänderung"
+  },
+  {
+   "key": "sys.field|wealth.valuation.account|label",
+   "english": "Account",
+   "text": "Konto"
+  },
+  {
+   "key": "sys.field|wealth.valuation.currency|label",
+   "english": "Currency",
+   "text": "Währung"
+  },
+  {
+   "key": "sys.field|wealth.valuation.date|label",
+   "english": "Date",
+   "text": "Datum"
+  },
+  {
+   "key": "sys.field|wealth.valuation.liability|label",
+   "english": "Debt",
+   "text": "Schuld"
+  },
+  {
+   "key": "sys.field|wealth.valuation.note|label",
+   "english": "Note",
+   "text": "Notiz"
+  },
+  {
+   "key": "sys.field|wealth.valuation.origin|choice:manual",
+   "english": "By hand",
+   "text": "Von Hand"
+  },
+  {
+   "key": "sys.field|wealth.valuation.origin|choice:statement",
+   "english": "Statement",
+   "text": "Auszug"
+  },
+  {
+   "key": "sys.field|wealth.valuation.origin|label",
+   "english": "Source",
+   "text": "Quelle"
+  },
+  {
+   "key": "sys.field|wealth.valuation.owner|label",
+   "english": "Owner",
+   "text": "Besitzer"
+  },
+  {
+   "key": "sys.field|wealth.valuation.value|label",
+   "english": "Value",
+   "text": "Wert"
+  },
+  {
+   "key": "sys.form_view|wealth.account|section:1",
+   "english": "Account",
+   "text": "Konto"
+  },
+  {
+   "key": "sys.form_view|wealth.account|section:2",
+   "english": "Dates",
+   "text": "Daten"
+  },
+  {
+   "key": "sys.form_view|wealth.account|section:3",
+   "english": "Value",
+   "text": "Wert"
+  },
+  {
+   "key": "sys.form_view|wealth.account|section:4",
+   "english": "Note",
+   "text": "Notiz"
+  },
+  {
+   "key": "sys.form_view|wealth.instrument|section:1",
+   "english": "Instrument",
+   "text": "Anlage"
+  },
+  {
+   "key": "sys.form_view|wealth.instrument|section:2",
+   "english": "Prices",
+   "text": "Kurse"
+  },
+  {
+   "key": "sys.form_view|wealth.instrument|section:3",
+   "english": "Note",
+   "text": "Notiz"
+  },
+  {
+   "key": "sys.form_view|wealth.liability|section:1",
+   "english": "Debt",
+   "text": "Schuld"
+  },
+  {
+   "key": "sys.form_view|wealth.liability|section:2",
+   "english": "Terms",
+   "text": "Bedingungen"
+  },
+  {
+   "key": "sys.form_view|wealth.liability|section:3",
+   "english": "Owed",
+   "text": "Geschuldet"
+  },
+  {
+   "key": "sys.form_view|wealth.liability|section:4",
+   "english": "Note",
+   "text": "Notiz"
+  },
+  {
+   "key": "sys.form_view|wealth.position|section:1",
+   "english": "Position",
+   "text": "Position"
+  },
+  {
+   "key": "sys.form_view|wealth.position|section:2",
+   "english": "Cost",
+   "text": "Einstand"
+  },
+  {
+   "key": "sys.form_view|wealth.position|section:3",
+   "english": "Value",
+   "text": "Wert"
+  },
+  {
+   "key": "sys.form_view|wealth.price|section:1",
+   "english": "Price",
+   "text": "Kurs"
+  },
+  {
+   "key": "sys.form_view|wealth.profile|section:1",
+   "english": "Wealth settings",
+   "text": "Vermögenseinstellungen"
+  },
+  {
+   "key": "sys.form_view|wealth.snapshot|section:1",
+   "english": "Net worth snapshot",
+   "text": "Stand des Nettovermögens"
+  },
+  {
+   "key": "sys.form_view|wealth.transaction|section:1",
+   "english": "Transaction",
+   "text": "Transaktion"
+  },
+  {
+   "key": "sys.form_view|wealth.transaction|section:2",
+   "english": "Amounts",
+   "text": "Beträge"
+  },
+  {
+   "key": "sys.form_view|wealth.transaction|section:3",
+   "english": "In my currency",
+   "text": "In meiner Währung"
+  },
+  {
+   "key": "sys.form_view|wealth.transaction|section:4",
+   "english": "More",
+   "text": "Mehr"
+  },
+  {
+   "key": "sys.form_view|wealth.valuation|section:1",
+   "english": "Valuation",
+   "text": "Bewertung"
+  },
+  {
+   "key": "sys.job|wealth.prices|label",
+   "english": "Read prices",
+   "text": "Kurse lesen"
+  },
+  {
+   "key": "sys.job|wealth.snapshot|label",
+   "english": "Record net worth",
+   "text": "Nettovermögen festhalten"
+  },
+  {
+   "key": "sys.list_view|wealth.account|label",
+   "english": "Accounts",
+   "text": "Konten"
+  },
+  {
+   "key": "sys.list_view|wealth.instrument|label",
+   "english": "Instruments",
+   "text": "Anlagen"
+  },
+  {
+   "key": "sys.list_view|wealth.liability|label",
+   "english": "Debts",
+   "text": "Schulden"
+  },
+  {
+   "key": "sys.list_view|wealth.position|label",
+   "english": "Positions",
+   "text": "Positionen"
+  },
+  {
+   "key": "sys.list_view|wealth.price|label",
+   "english": "Prices",
+   "text": "Kurse"
+  },
+  {
+   "key": "sys.list_view|wealth.profile|label",
+   "english": "Wealth settings",
+   "text": "Vermögenseinstellungen"
+  },
+  {
+   "key": "sys.list_view|wealth.snapshot|label",
+   "english": "Net worth snapshots",
+   "text": "Stände des Nettovermögens"
+  },
+  {
+   "key": "sys.list_view|wealth.transaction|label",
+   "english": "Transactions",
+   "text": "Transaktionen"
+  },
+  {
+   "key": "sys.list_view|wealth.valuation|label",
+   "english": "Valuations",
+   "text": "Bewertungen"
+  },
+  {
+   "key": "sys.module_route|wealth GET /widget/by_kind|description",
+   "english": "Your assets by kind.",
+   "text": "Ihr Vermögen nach Art."
+  },
+  {
+   "key": "sys.module_route|wealth GET /widget/gain_over_time|description",
+   "english": "Your gain over time.",
+   "text": "Ihr Gewinn im Zeitverlauf."
+  },
+  {
+   "key": "sys.module_route|wealth GET /widget/gain|description",
+   "english": "Your gain / loss.",
+   "text": "Ihr Gewinn / Verlust."
+  },
+  {
+   "key": "sys.module_route|wealth GET /widget/holdings_value|description",
+   "english": "Your holdings.",
+   "text": "Ihre Bestände."
+  },
+  {
+   "key": "sys.module_route|wealth GET /widget/income|description",
+   "english": "Your income.",
+   "text": "Ihre Erträge."
+  },
+  {
+   "key": "sys.module_route|wealth GET /widget/invested_over_time|description",
+   "english": "Your invested over time.",
+   "text": "Ihr investierter Betrag im Zeitverlauf."
+  },
+  {
+   "key": "sys.module_route|wealth GET /widget/invested|description",
+   "english": "Your invested.",
+   "text": "Ihr investierter Betrag."
+  },
+  {
+   "key": "sys.module_route|wealth GET /widget/net_worth|description",
+   "english": "Your net worth.",
+   "text": "Ihr Nettovermögen."
+  },
+  {
+   "key": "sys.module_route|wealth GET /widget/value_over_time|description",
+   "english": "Your holdings over time.",
+   "text": "Ihre Bestände im Zeitverlauf."
+  },
+  {
+   "key": "sys.module|wealth|category_title",
+   "english": "Finance",
+   "text": "Finanzen"
+  },
+  {
+   "key": "sys.module|wealth|summary",
+   "english": "Your accounts, investments and debts, and your net worth.",
+   "text": "Ihre Konten, Anlagen und Schulden und Ihr Nettovermögen."
+  },
+  {
+   "key": "sys.module|wealth|title",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.nav_item|wealth.accounts|label",
+   "english": "Accounts",
+   "text": "Konten"
+  },
+  {
+   "key": "sys.nav_item|wealth.accounts|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.nav_item|wealth.dashboard|label",
+   "english": "Dashboard",
+   "text": "Dashboard"
+  },
+  {
+   "key": "sys.nav_item|wealth.dashboard|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.nav_item|wealth.debts|label",
+   "english": "Debts",
+   "text": "Schulden"
+  },
+  {
+   "key": "sys.nav_item|wealth.debts|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.nav_item|wealth.instruments|label",
+   "english": "Instruments",
+   "text": "Anlagen"
+  },
+  {
+   "key": "sys.nav_item|wealth.instruments|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.nav_item|wealth.new_transaction|label",
+   "english": "New transaction",
+   "text": "Neue Transaktion"
+  },
+  {
+   "key": "sys.nav_item|wealth.new_transaction|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.nav_item|wealth.positions|label",
+   "english": "Positions",
+   "text": "Positionen"
+  },
+  {
+   "key": "sys.nav_item|wealth.positions|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.nav_item|wealth.prices|label",
+   "english": "Prices",
+   "text": "Kurse"
+  },
+  {
+   "key": "sys.nav_item|wealth.prices|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.nav_item|wealth.settings|label",
+   "english": "My currency",
+   "text": "Meine Währung"
+  },
+  {
+   "key": "sys.nav_item|wealth.settings|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.nav_item|wealth.snapshots|label",
+   "english": "Net worth by month",
+   "text": "Nettovermögen nach Monat"
+  },
+  {
+   "key": "sys.nav_item|wealth.snapshots|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.nav_item|wealth.transactions|label",
+   "english": "Transactions",
+   "text": "Transaktionen"
+  },
+  {
+   "key": "sys.nav_item|wealth.transactions|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.nav_item|wealth.valuations|label",
+   "english": "Valuations",
+   "text": "Bewertungen"
+  },
+  {
+   "key": "sys.nav_item|wealth.valuations|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.role|wealth.keeper|description",
+   "english": "Reads prices and keeps positions and net worth up to date: for wealth's jobs.",
+   "text": "Liest Kurse und hält Positionen und Nettovermögen aktuell: für die Jobs des Vermögens."
+  },
+  {
+   "key": "sys.role|wealth.keeper|label",
+   "english": "Wealth bookkeeping",
+   "text": "Vermögensbuchhaltung"
+  },
+  {
+   "key": "sys.role|wealth.user|description",
+   "english": "Keeps their own accounts, investments and debts; sees only their own.",
+   "text": "Führt die eigenen Konten, Anlagen und Schulden; sieht nur die eigenen."
+  },
+  {
+   "key": "sys.role|wealth.user|label",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
+   "key": "sys.schedule|wealth.prices|label",
+   "english": "Prices, weekday evenings",
+   "text": "Kurse, werktags abends"
+  },
+  {
+   "key": "sys.schedule|wealth.snapshot|label",
+   "english": "Net worth, daily",
+   "text": "Nettovermögen, täglich"
+  },
+  {
+   "key": "sys.table|wealth.account|label",
+   "english": "Account",
+   "text": "Konto"
+  },
+  {
+   "key": "sys.table|wealth.account|label_plural",
+   "english": "Accounts",
+   "text": "Konten"
+  },
+  {
+   "key": "sys.table|wealth.instrument|label",
+   "english": "Instrument",
+   "text": "Anlage"
+  },
+  {
+   "key": "sys.table|wealth.instrument|label_plural",
+   "english": "Instruments",
+   "text": "Anlagen"
+  },
+  {
+   "key": "sys.table|wealth.liability|label",
+   "english": "Debt",
+   "text": "Schuld"
+  },
+  {
+   "key": "sys.table|wealth.liability|label_plural",
+   "english": "Debts",
+   "text": "Schulden"
+  },
+  {
+   "key": "sys.table|wealth.position|label",
+   "english": "Position",
+   "text": "Position"
+  },
+  {
+   "key": "sys.table|wealth.position|label_plural",
+   "english": "Positions",
+   "text": "Positionen"
+  },
+  {
+   "key": "sys.table|wealth.price|label",
+   "english": "Price",
+   "text": "Kurs"
+  },
+  {
+   "key": "sys.table|wealth.price|label_plural",
+   "english": "Prices",
+   "text": "Kurse"
+  },
+  {
+   "key": "sys.table|wealth.profile|label",
+   "english": "Wealth settings",
+   "text": "Vermögenseinstellungen"
+  },
+  {
+   "key": "sys.table|wealth.profile|label_plural",
+   "english": "Wealth settings",
+   "text": "Vermögenseinstellungen"
+  },
+  {
+   "key": "sys.table|wealth.snapshot|label",
+   "english": "Net worth snapshot",
+   "text": "Stand des Nettovermögens"
+  },
+  {
+   "key": "sys.table|wealth.snapshot|label_plural",
+   "english": "Net worth snapshots",
+   "text": "Stände des Nettovermögens"
+  },
+  {
+   "key": "sys.table|wealth.transaction|label",
+   "english": "Transaction",
+   "text": "Transaktion"
+  },
+  {
+   "key": "sys.table|wealth.transaction|label_plural",
+   "english": "Transactions",
+   "text": "Transaktionen"
+  },
+  {
+   "key": "sys.table|wealth.valuation|label",
+   "english": "Valuation",
+   "text": "Bewertung"
+  },
+  {
+   "key": "sys.table|wealth.valuation|label_plural",
+   "english": "Valuations",
+   "text": "Bewertungen"
+  },
+  {
+   "key": "sys.ui_action|wealth.repeat|label",
+   "english": "Repeat",
+   "text": "Wiederholen"
+  },
+  {
+   "key": "sys.widget|wealth.by_kind|title",
+   "english": "Assets by kind",
+   "text": "Vermögen nach Art"
+  },
+  {
+   "key": "sys.widget|wealth.gain_over_time|title",
+   "english": "Gain over time",
+   "text": "Gewinn im Zeitverlauf"
+  },
+  {
+   "key": "sys.widget|wealth.gain|title",
+   "english": "Gain / loss",
+   "text": "Gewinn / Verlust"
+  },
+  {
+   "key": "sys.widget|wealth.holdings_value|title",
+   "english": "Holdings",
+   "text": "Bestände"
+  },
+  {
+   "key": "sys.widget|wealth.holdings|title",
+   "english": "Holdings",
+   "text": "Bestände"
+  },
+  {
+   "key": "sys.widget|wealth.income|title",
+   "english": "Income",
+   "text": "Erträge"
+  },
+  {
+   "key": "sys.widget|wealth.invested_over_time|title",
+   "english": "Invested over time",
+   "text": "Investiert im Zeitverlauf"
+  },
+  {
+   "key": "sys.widget|wealth.invested|title",
+   "english": "Invested",
+   "text": "Investiert"
+  },
+  {
+   "key": "sys.widget|wealth.net_worth_by_month|title",
+   "english": "Net worth by month",
+   "text": "Nettovermögen nach Monat"
+  },
+  {
+   "key": "sys.widget|wealth.net_worth|title",
+   "english": "Net worth",
+   "text": "Nettovermögen"
+  },
+  {
+   "key": "sys.widget|wealth.value_over_time|title",
+   "english": "Holdings over time",
+   "text": "Bestände im Zeitverlauf"
+  }
+ ]
+}

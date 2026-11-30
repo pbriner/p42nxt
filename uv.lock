@@ -19,6 +19,7 @@ members = [
     "p42cloud-partners",
     "p42cloud-places",
     "p42cloud-tasks",
+    "p42cloud-wealth",
 ]
 
 [[package]]
@@ -859,6 +860,29 @@ dev = [
 name = "p42cloud-tasks"
 version = "0.2.1"
 source = { editable = "modules/tasks" }
+dependencies = [
+    { name = "p42cloud" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "p42cloud", editable = "backend" }]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=8.3" },
+    { name = "pytest-asyncio", specifier = ">=0.24" },
+]
+
+[[package]]
+name = "p42cloud-wealth"
+version = "0.1.0"
+source = { editable = "modules/wealth" }
 dependencies = [
     { name = "p42cloud" },
 ]
