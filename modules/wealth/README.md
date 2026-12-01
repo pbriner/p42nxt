@@ -1,6 +1,6 @@
 # Wealth (`wealth`)
 
-Version: 0.1.3 · Last updated: 2026-11-30
+Version: 0.1.4 · Last updated: 2026-12-01
 
 ## Purpose
 
@@ -21,20 +21,20 @@ Core dependency: no
 | Table | What a record is | Main fields | Notes |
 |---|---|---|---|
 | `wealth.profile` | A person's wealth settings | currency | Personal; one per person; without one, the main currency (`sys.main_currency`) |
-| `wealth.account` | Where wealth is kept | name, kind (bank, securities, pension fund, pillar 3a, crypto, real estate, vehicle, other), bank or provider, currency, opened, closed, counts in net worth; holdings (roll-up of its positions), other value (newest valuation), value | Personal |
+| `wealth.account` | Where wealth is kept | name, kind (bank, securities, pension fund, pillar 3a, crypto, real estate, vehicle, other), bank or provider, currency, opened, closed, counts in net worth; holdings (roll-up of its positions), other value (newest valuation), value; deposits, withdrawals (roll-ups of its transactions), paid in, gain, gain % | Personal; gain stays empty without deposits |
 | `wealth.liability` | A debt | name, kind (mortgage, loan, other), lender, currency, rate, fixed until, paid off a year, secured by (an account); owed (newest valuation) | Personal |
 | `wealth.instrument` | A listing that's bought and sold | name, kind, ISIN, ticker, exchange, priced in, price source (none, Yahoo, Kraken), symbol; last price, price problem | Shared: everyone with the role reads and adds |
 | `wealth.price` | A closing price | instrument, date, price, currency, origin (by hand, Yahoo, Kraken) | One per instrument and day; in the instrument's currency only |
 | `wealth.transaction` | A movement on an account | account, kind (buy, sell, dividend, interest, reward, deposit, withdrawal, fee, tax, transfer in, transfer out), date, instrument, quantity, price, amount, fee, tax, currency, rate; in my currency; position | Personal; quantity times price gives the amount (or the price); the rate of the day unless given |
 | `wealth.position` | What an account holds of an instrument | quantity, average cost, invested, realised gain, income, last price, value, gain, gain % | Personal; made by the first transaction; every save works it out from its transactions and the newest price |
 | `wealth.valuation` | A value on a day | account or debt, date, value, currency, origin (by hand, statement) | Personal; the newest counts |
-| `wealth.snapshot` | Net worth at a month's end | month, currency, assets, debts, net worth, by account kind | Personal; written by the daily job; a month once written isn't changed |
+| `wealth.snapshot` | Net worth at a month's end | month, currency, assets, debts, net worth, by account kind | Personal; written by the daily job; a month once written isn't changed, but its owner may delete it and the next run works it out again |
 
 ## Roles and access
 
 | Role | Can | Record conditions / personal data |
 |---|---|---|
-| `wealth.user` (Wealth) | Keep their own accounts, debts, transactions and valuations; add instruments and prices; read their positions and snapshots | Everything but instruments and prices is personal: only the owner sees it, administrators included |
+| `wealth.user` (Wealth) | Keep their own accounts, debts, transactions and valuations; add instruments and prices; read their positions and snapshots, and delete their snapshots | Everything but instruments and prices is personal: only the owner sees it, administrators included |
 | `wealth.keeper` (Wealth bookkeeping) | Write prices, positions and snapshots | Only the module's service account (its jobs) |
 
 ## Views, navigation and dashboards

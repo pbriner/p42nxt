@@ -53,7 +53,9 @@ USER = Role(
         # Positions work themselves out from their transactions; saving one only refreshes it.
         Grant("wealth.position", ("read", "create", "write")),
         Grant("wealth.valuation", ALL),
-        Grant("wealth.snapshot", ("read",)),
+        # Deleting a month has the job work it out again from today's records (no restore: the
+        # month is made anew).
+        Grant("wealth.snapshot", ("read", "delete")),
     ),
     description="Keeps their own accounts, investments and debts; sees only their own.",
 )
@@ -172,7 +174,7 @@ module = Module(
     views=(
         ListView(
             "wealth.account",
-            ("name", "kind", "institution", "currency", "value", "in_net_worth", "closed"),
+            ("name", "kind", "institution", "value", "paid_in", "gain_percent", "closed"),
             sort=("name",),
             search=("name", "institution"),
         ),
@@ -253,6 +255,10 @@ module = Module(
                         "other_valued_on",
                         "reporting_currency",
                     ),
+                ),
+                FormSection(
+                    "Paid in and gain",
+                    ("paid_in", "deposits", "withdrawals", "gain", "gain_percent"),
                 ),
                 FormSection("Note", ("note",)),
             ),

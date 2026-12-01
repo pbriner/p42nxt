@@ -23,6 +23,21 @@
    "text": "Währung"
   },
   {
+   "key": "sys.field|wealth.account.deposits|label",
+   "english": "Deposits",
+   "text": "Einzahlungen"
+  },
+  {
+   "key": "sys.field|wealth.account.gain_percent|label",
+   "english": "Gain (%)",
+   "text": "Gewinn (%)"
+  },
+  {
+   "key": "sys.field|wealth.account.gain|label",
+   "english": "Gain",
+   "text": "Gewinn"
+  },
+  {
    "key": "sys.field|wealth.account.in_net_worth|label",
    "english": "Counts in net worth",
    "text": "Zählt zum Nettovermögen"
@@ -108,6 +123,11 @@
    "text": "Besitzer"
   },
   {
+   "key": "sys.field|wealth.account.paid_in|label",
+   "english": "Paid in",
+   "text": "Eingezahlt"
+  },
+  {
    "key": "sys.field|wealth.account.positions_value|label",
    "english": "Holdings",
    "text": "Bestände"
@@ -121,6 +141,11 @@
    "key": "sys.field|wealth.account.value|label",
    "english": "Value",
    "text": "Wert"
+  },
+  {
+   "key": "sys.field|wealth.account.withdrawals|label",
+   "english": "Withdrawals",
+   "text": "Bezüge"
   },
   {
    "key": "sys.field|wealth.instrument.currency|label",
@@ -744,6 +769,11 @@
   },
   {
    "key": "sys.form_view|wealth.account|section:4",
+   "english": "Paid in and gain",
+   "text": "Einzahlungen und Gewinn"
+  },
+  {
+   "key": "sys.form_view|wealth.account|section:5",
    "english": "Note",
    "text": "Notiz"
   },
