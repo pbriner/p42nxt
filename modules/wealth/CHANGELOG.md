@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.5
+
+- **Dashboard**: an account kept by statements with deposits, like a pillar 3a, counts in
+  Holdings, Invested, Gain and their charts over time, not only in net worth.
+- **Clean-up**: a position goes when its last transaction is deleted (and comes back when the
+  transaction is restored); positions already left empty are removed on the update. You can
+  delete an instrument you added once nobody holds or trades it, with its prices.
+
 ## 0.1.4
 
 - **Paid in and gain** for accounts kept by valuations, like a pillar 3a or a pension fund:

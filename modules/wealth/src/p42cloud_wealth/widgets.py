@@ -16,6 +16,9 @@ from p42cloud_wealth.models import ACCOUNT_KINDS
 from p42cloud_wealth.networth import month_end, net_worth
 from p42cloud_wealth.paging import every
 
+# Per account kept by statements: (date, value) of its valuations, (date, amount) paid in.
+type _Statements = dict[str, tuple[list[tuple[date, Decimal]], list[tuple[date, Decimal]]]]
+
 
 @dataclass
 class View:
@@ -24,6 +27,19 @@ class View:
     today: date
     currency: str
     positions: list[dict[str, Any]]
+    # Investments kept by statements (a pillar 3a): paid in, valued, and no holdings of their own.
+    by_statement: list[dict[str, Any]]
+
+
+def _by_statement(accounts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        a
+        for a in accounts
+        if number(a["paid_in"]) > 0
+        and a["other_value"] is not None
+        and not number(a["positions_value"])
+        and not a.get("closed")
+    ]
 
 
 async def view(request: RouteRequest) -> View:
@@ -34,6 +50,7 @@ async def view(request: RouteRequest) -> View:
         date.today(),
         await currency_of(client, request.person),
         await every(client, "wealth.position", where={"field": "quantity", "op": "gt", "value": 0}),
+        _by_statement(await every(client, "wealth.account")),
     )
 
 
@@ -50,6 +67,25 @@ def _without_price(v: View) -> str:
     return f" · {missing} without a price" if missing else ""
 
 
+def _counted(v: View) -> str:
+    found = f"{len(_held(v))} holding(s)"
+    if v.by_statement:
+        found += f", {len(v.by_statement)} account(s) by statement"
+    return found
+
+
+def _value(v: View) -> Decimal:
+    return sum((number(p["value_own"]) for p in _priced(v)), ZERO) + sum(
+        (number(a["other_value"]) for a in v.by_statement), ZERO
+    )
+
+
+def _cost(v: View, positions: list[dict[str, Any]]) -> Decimal:
+    return sum((number(p["cost_basis"]) for p in positions), ZERO) + sum(
+        (number(a["paid_in"]) for a in v.by_statement), ZERO
+    )
+
+
 # ---- figures ----
 
 
@@ -62,29 +98,27 @@ async def _net_worth(v: View) -> dict[str, Any]:
 
 
 async def _invested(v: View) -> dict[str, Any]:
-    total = sum((number(p["cost_basis"]) for p in _held(v)), ZERO)
     return {
-        "value": float(round(total, 2)),
+        "value": float(round(_cost(v, _held(v)), 2)),
         "unit": v.currency,
-        "detail": f"{len(_held(v))} holding(s), at average cost",
+        "detail": f"{_counted(v)}, at average cost or paid in",
     }
 
 
 async def _holdings_value(v: View) -> dict[str, Any]:
-    total = sum((number(p["value_own"]) for p in _priced(v)), ZERO)
+    latest = "At the latest prices and statements" if v.by_statement else "At the latest prices"
     return {
-        "value": float(round(total, 2)),
+        "value": float(round(_value(v), 2)),
         "unit": v.currency,
-        "detail": f"At the latest prices{_without_price(v)}",
+        "detail": f"{latest}{_without_price(v)}",
     }
 
 
 async def _gain(v: View) -> dict[str, Any]:
-    priced = _priced(v)
-    if not priced:
+    if not _priced(v) and not v.by_statement:
         return {"text": "—", "detail": "No priced holdings yet."}
-    value = sum((number(p["value_own"]) for p in priced), ZERO)
-    cost = sum((number(p["cost_basis"]) for p in priced), ZERO)
+    value = _value(v)
+    cost = _cost(v, _priced(v))
     gain = value - cost
     percent = f"{gain / cost * 100:+.2f} %" if cost else ""
     return {
@@ -135,8 +169,6 @@ async def _history(v: View) -> list[tuple[date, Decimal, Decimal]]:
     transactions = await every(
         v.client, "wealth.transaction", where={"field": "position", "op": "not_empty"}
     )
-    if not transactions:
-        return []
     by_position: dict[str, list[dict[str, Any]]] = {}
     for tx in transactions:
         by_position.setdefault(str(tx["position"]), []).append(tx)
@@ -152,10 +184,14 @@ async def _history(v: View) -> list[tuple[date, Decimal, Decimal]]:
                 sort=["date"],
             )
             prices[key] = ([str(p["date"])[:10] for p in found], found)
-    start = min(date.fromisoformat(str(t["date"])[:10]) for t in transactions)
+    statements = await _statements(v)
+    starts = [date.fromisoformat(str(t["date"])[:10]) for t in transactions]
+    starts += [rows[0][0] for rows, _ in statements.values() if rows]
+    if not starts:
+        return []
     points: list[tuple[date, Decimal, Decimal]] = []
-    for day in _month_ends(start, v.today):
-        value = cost = ZERO
+    for day in _month_ends(min(starts), v.today):
+        value, cost = _statements_at(statements, day)
         for key, txs in by_position.items():
             held = books(txs, until=day)
             if held.quantity <= 0 or key not in positions:
@@ -179,6 +215,58 @@ async def _history(v: View) -> list[tuple[date, Decimal, Decimal]]:
             cost += held.cost
         points.append((day, value, cost))
     return points
+
+
+async def _statements(v: View) -> _Statements:
+    """Per account kept by statements: its valuations (date, value in my currency) and what
+    was paid in (date, deposits positive, withdrawals negative)."""
+    found: _Statements = {}
+    for account in v.by_statement:
+        key = str(account["sys_id"])
+        values: list[tuple[date, Decimal]] = []
+        for row in await every(
+            v.client,
+            "wealth.valuation",
+            where={"field": "account", "op": "eq", "value": key},
+            sort=["date"],
+        ):
+            day = date.fromisoformat(str(row["date"])[:10])
+            try:
+                own = await in_currency(
+                    v.client, number(row["value"]), str(row["currency"]), v.currency, day
+                )
+            except Problem:
+                continue
+            values.append((day, own))
+        paid = [
+            (
+                date.fromisoformat(str(t["date"])[:10]),
+                number(t["amount_own"]) * (1 if t["kind"] == "deposit" else -1),
+            )
+            for t in await every(
+                v.client,
+                "wealth.transaction",
+                where={
+                    "and": [
+                        {"field": "account", "op": "eq", "value": key},
+                        {"field": "kind", "op": "in", "value": ["deposit", "withdrawal"]},
+                    ]
+                },
+            )
+        ]
+        found[key] = (values, paid)
+    return found
+
+
+def _statements_at(statements: _Statements, day: date) -> tuple[Decimal, Decimal]:
+    value = cost = ZERO
+    for values, paid in statements.values():
+        at = bisect_right([d for d, _ in values], day)
+        if not at:
+            continue  # no statement yet then: left out of both, so they compare
+        value += values[at - 1][1]
+        cost += sum((x for d, x in paid if d <= day), ZERO)
+    return value, cost
 
 
 def _label(day: date) -> str:

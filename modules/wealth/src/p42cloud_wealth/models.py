@@ -211,7 +211,9 @@ PRICE_TABLE = Table(
     "price",
     "Price",
     {
-        "instrument": Reference("Instrument", "wealth.instrument", required=True),
+        "instrument": Reference(
+            "Instrument", "wealth.instrument", required=True, on_delete="cascade"
+        ),
         "date": Date("Date", required=True),
         "price": Number("Price", precision=24, scale=8, required=True),
         "currency": Currency("Currency", required=True),
@@ -235,7 +237,7 @@ TRANSACTION = Table(
         "account": Reference("Account", "wealth.account", required=True),
         "kind": Choice("Kind", TRANSACTION_KINDS, required=True, default="buy"),
         "date": Date("Date", required=True),
-        "instrument": Reference("Instrument", "wealth.instrument"),
+        "instrument": Reference("Instrument", "wealth.instrument", on_delete="restrict"),
         "quantity": Number("Quantity", precision=28, scale=10),
         "price": Number("Price", precision=24, scale=8),
         "currency": Currency("Currency"),
@@ -279,7 +281,9 @@ POSITION = Table(
     {
         "owner": Reference("Owner", "sys.person", required=True),
         "account": Reference("Account", "wealth.account", required=True),
-        "instrument": Reference("Instrument", "wealth.instrument", required=True),
+        "instrument": Reference(
+            "Instrument", "wealth.instrument", required=True, on_delete="restrict"
+        ),
         "currency": Currency("Priced in", read_only=True),
         "reporting_currency": Currency("My currency", read_only=True),
         "quantity": Number("Quantity", precision=28, scale=10, read_only=True),

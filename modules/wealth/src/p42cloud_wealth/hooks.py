@@ -5,6 +5,7 @@ numbers out from its transactions on every save, an account its other value from
 valuation, a debt its balance; saving one again (a "touch") is how a change elsewhere reaches it.
 """
 
+from contextlib import suppress
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -336,18 +337,42 @@ async def _check_transaction(change: Change) -> None:
 
 
 async def _after_transaction(change: Change) -> None:
-    await touch(Client.of(change), "wealth.position", change.values.get("position"))
+    """The position works itself out again. Its last transaction deleted, it goes too (an
+    instrument held nowhere can then be deleted); a transaction restored brings it back."""
+    client = Client.of(change)
+    position = change.values.get("position")
+    if not position:
+        return
+    if change.operation == "restore":
+        with suppress(Problem):  # not deleted: nothing to bring back
+            await client.restore("wealth.position", str(position))
+    if change.operation == "delete" and not await _transactions_of(client, position):
+        found = await client.get("wealth.position", str(position))
+        await client.delete("wealth.position", str(position), found["_etag"])
+        return
+    await touch(client, "wealth.position", position)
+
+
+async def _transactions_of(client: Client, position: Any) -> list[dict[str, Any]]:
+    found = await client.list(
+        "wealth.transaction",
+        where={"field": "position", "op": "eq", "value": str(position)},
+        limit=1,
+    )
+    return found["records"]
 
 
 # ---- positions ----
 
 
 async def _check_position(change: Change) -> None:
+    client = Client.of(change)
     if change.operation in ("delete", "restore"):
-        if not by_keeper(change):
+        # Deleted once no transaction is left, restored with one (by the transactions' hook).
+        left = bool(await _transactions_of(client, change.sys_id))
+        if not by_keeper(change) and left != (change.operation == "restore"):
             raise invalid("account", "A position goes with its transactions.")
         return
-    client = Client.of(change)
     current = await _current_of(change, "wealth.position")
     owner = _owner(change, current)
     values = change.values
@@ -413,17 +438,17 @@ async def latest_price(
 
 
 async def _check_instrument(change: Change) -> None:
-    if change.operation in ("delete", "restore"):
-        return
     current = await _current_of(change, "wealth.instrument")
     if (
-        change.operation == "write"
+        change.operation in ("write", "delete", "restore")
         and not by_keeper(change)
         and str(current.get("created_by")) != str(change.person)
         and not change.records.access.of("sys.setting", "write")
     ):
         # Others' positions are priced by it: only whoever added it, or an administrator.
         raise invalid("name", "Only whoever added the instrument, or an administrator, changes it.")
+    if change.operation in ("delete", "restore"):
+        return  # still held or traded: the references refuse it
     values = change.values
     if values.get("isin"):
         isin = str(values["isin"]).strip().upper()
