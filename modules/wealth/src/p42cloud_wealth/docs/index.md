@@ -12,7 +12,8 @@ administrators included.
 2. **Accounts** → New: a name (like "Saxo"), the kind and its currency.
 3. **Instruments**: what you buy. Make one per listing, in the currency you buy it in: VWRL on
    SIX in CHF is not the same as VWRL in London. Others may have made it already; instruments
-   are shared.
+   are shared. You can delete one you added once nobody holds or trades it; its prices go
+   with it.
 4. **Transactions** → New transaction: the account, the kind (buy, sell, dividend …), the date,
    the instrument, the quantity and the amount (or the price), and the fee.
 
@@ -57,7 +58,8 @@ can have one too, for the cash it holds.
 To see what such an account gained, enter what you paid in as **Deposits** (and what you took
 out as **Withdrawals**), for example your yearly pillar 3a contributions. The account then shows
 **Paid in**, **Gain** (its value less what you paid in) and **Gain (%)**. You don't need to
-enter the funds it's invested in.
+enter the funds it's invested in. On the dashboard it counts with your holdings: in Holdings,
+Invested, Gain and their charts over time, from its first valuation on.
 
 ## Debts
 

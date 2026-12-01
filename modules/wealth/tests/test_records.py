@@ -6,9 +6,10 @@ from typing import Any
 import pytest
 from p42cloud.sdk import Problem
 from p42cloud.sdk.testing import CallRoute, RunJob
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from p42cloud_wealth import round_snapshots
+from p42cloud_wealth import drop_empty_positions, round_snapshots
 from tests.helpers import Acting, account, get, instrument, price, saver, transaction
 
 
@@ -484,3 +485,134 @@ async def test_a_deleted_month_is_worked_out_again(
     await run_job("wealth.snapshot")
     again = await june()
     assert again["sys_id"] != old["sys_id"] and Decimal(str(again["assets"])) == 120
+
+
+async def test_an_account_by_statement_counts_as_an_investment(
+    as_system: Acting, as_person: Acting, call_route: CallRoute
+) -> None:
+    sam = await saver(as_system)
+    depot = await account(as_person, sam)
+    pillar = await account(as_person, sam, name="3a", kind="pillar3a")
+    etf = await instrument(as_person, sam)
+    await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="buy",
+        date="2026-01-10",
+        instrument=etf["sys_id"],
+        quantity="10",
+        amount="1000",
+    )
+    await price(as_person, sam, etf["sys_id"], "2026-02-27", "110")
+    await transaction(
+        as_person, sam, account=pillar["sys_id"], kind="deposit", date="2025-12-31", amount="7000"
+    )
+    async with as_person(sam) as client:
+        await client.create(
+            "wealth.valuation", {"account": pillar["sys_id"], "date": "2026-01-31", "value": "8000"}
+        )
+    value = await call_route(sam, "GET", "/wealth/widget/holdings_value")
+    invested = await call_route(sam, "GET", "/wealth/widget/invested")
+    gain = await call_route(sam, "GET", "/wealth/widget/gain")
+    assert value["value"] == 9100  # 10 at 110, and the 3a's statement
+    assert invested["value"] == 8000 and "1 account(s) by statement" in invested["detail"]
+    assert gain["value"] == 1100
+    over_time = await call_route(sam, "GET", "/wealth/widget/value_over_time")
+    points = {p["label"]: p["value"] for p in over_time["points"]}
+    assert points["01.2026"] == 8000  # the 3a only: the holding has no price yet then
+    assert points["02.2026"] == 9100
+
+
+async def test_an_instrument_held_nowhere_can_be_deleted(
+    as_system: Acting, as_person: Acting
+) -> None:
+    sam = await saver(as_system)
+    kim = await saver(as_system, "Kim")
+    depot = await account(as_person, sam)
+    fund = await instrument(as_person, sam, name="3a fund")
+    await price(as_person, sam, fund["sys_id"], "2026-11-30", "126621")
+    buy = await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="buy",
+        date="2024-01-01",
+        instrument=fund["sys_id"],
+        quantity="1",
+        amount="102000",
+    )
+    position = buy["position"]
+    async with as_person(sam) as client:
+        with pytest.raises(Problem):  # still held
+            found = await client.get("wealth.instrument", str(fund["sys_id"]))
+            await client.delete("wealth.instrument", str(fund["sys_id"]), found["_etag"])
+        with pytest.raises(Problem):  # a position goes with its transactions
+            found = await client.get("wealth.position", str(position))
+            await client.delete("wealth.position", str(position), found["_etag"])
+        found = await client.get("wealth.transaction", str(buy["sys_id"]))
+        await client.delete("wealth.transaction", str(buy["sys_id"]), found["_etag"])
+        assert not (await client.list("wealth.position"))["records"]
+        # Restored, the transaction brings its position back.
+        await client.restore("wealth.transaction", str(buy["sys_id"]))
+        back = await client.get("wealth.position", str(position))
+        assert Decimal(str(back["quantity"])) == 1
+        found = await client.get("wealth.transaction", str(buy["sys_id"]))
+        await client.delete("wealth.transaction", str(buy["sys_id"]), found["_etag"])
+    async with as_person(kim) as client:
+        with pytest.raises(Problem):  # not theirs
+            found = await client.get("wealth.instrument", str(fund["sys_id"]))
+            await client.delete("wealth.instrument", str(fund["sys_id"]), found["_etag"])
+    async with as_person(sam) as client:
+        found = await client.get("wealth.instrument", str(fund["sys_id"]))
+        await client.delete("wealth.instrument", str(fund["sys_id"]), found["_etag"])
+        prices = await client.list(
+            "wealth.price", where={"field": "instrument", "op": "eq", "value": str(fund["sys_id"])}
+        )
+        assert not prices["records"]  # gone with it
+
+
+async def test_positions_left_without_transactions_are_dropped(
+    as_system: Acting, as_person: Acting, p42_installation: Any
+) -> None:
+    sam = await saver(as_system)
+    depot = await account(as_person, sam)
+    etf = await instrument(as_person, sam)
+    kept = await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="buy",
+        date="2026-01-10",
+        instrument=etf["sys_id"],
+        quantity="1",
+        amount="100",
+    )
+    other = await instrument(as_person, sam)
+    gone = await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="buy",
+        date="2026-01-10",
+        instrument=other["sys_id"],
+        quantity="1",
+        amount="100",
+    )
+    owner = create_async_engine(p42_installation.owner_database_url)
+    try:
+        async with owner.begin() as conn:
+            # As 0.1.4 left it: the transaction deleted, its position still there.
+            await conn.execute(
+                text(
+                    "UPDATE wealth.transaction SET deleted = now(), deleted_by = owner"
+                    " WHERE sys_id = :id"
+                ),
+                {"id": gone["sys_id"]},
+            )
+            await drop_empty_positions(conn)
+    finally:
+        await owner.dispose()
+    async with as_person(sam) as client:
+        left = [str(p["sys_id"]) for p in (await client.list("wealth.position"))["records"]]
+    assert left == [str(kept["position"])]

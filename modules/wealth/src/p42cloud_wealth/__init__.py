@@ -47,11 +47,13 @@ USER = Role(
         Grant("wealth.profile", ("read", "create", "write")),
         Grant("wealth.account", ALL),
         Grant("wealth.liability", ALL),
-        Grant("wealth.instrument", ("read", "create", "write")),
+        # Delete only what they added and nobody holds (the hook and the references check it).
+        Grant("wealth.instrument", ("read", "create", "write", "delete", "restore")),
         Grant("wealth.price", ("read", "create", "write", "delete", "restore")),
         Grant("wealth.transaction", ALL),
         # Positions work themselves out from their transactions; saving one only refreshes it.
-        Grant("wealth.position", ("read", "create", "write")),
+        # Gone with its last transaction, back with a restored one (the hook checks it).
+        Grant("wealth.position", ("read", "create", "write", "delete", "restore")),
         Grant("wealth.valuation", ALL),
         # Deleting a month has the job work it out again from today's records (no restore: the
         # month is made anew).
@@ -110,6 +112,18 @@ async def _repeat(run: ActionRun) -> ActionResult:
     return ActionResult(message=f"Entered again for {made['date']}: see Transactions.")
 
 
+async def drop_empty_positions(conn: AsyncConnection) -> None:
+    """Before 0.1.5 a position stayed after its last transaction was deleted, and kept its
+    instrument from being deleted. Such positions go now, as they would on such a delete."""
+    await conn.execute(
+        text(
+            "UPDATE wealth.position p SET deleted = now(), deleted_by = p.owner"
+            " WHERE p.deleted IS NULL AND NOT EXISTS (SELECT 1 FROM wealth.transaction t"
+            " WHERE t.position = p.sys_id AND t.deleted IS NULL)"
+        )
+    )
+
+
 async def round_snapshots(conn: AsyncConnection) -> None:
     """0.1.2 kept the months it worked out with every decimal of prices and rates in the split
     by kind; snapshots keep cents, like their money fields."""
@@ -131,7 +145,10 @@ module = Module(
     tables=TABLES,
     roles=(USER, KEEPER),
     hooks=HOOKS,
-    migrations=(Migration("0.1.3", round_snapshots),),
+    migrations=(
+        Migration("0.1.3", round_snapshots),
+        Migration("0.1.5", drop_empty_positions),
+    ),
     docs=Path(__file__).parent / "docs",
     translations=Path(__file__).parent / "translations",
     description="Your accounts, investments and debts, and your net worth.",
