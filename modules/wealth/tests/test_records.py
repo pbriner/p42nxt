@@ -1,7 +1,9 @@
 """Accounts, transactions and positions as a person keeps them, and only they see them."""
 
+import json
 from decimal import Decimal
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from p42cloud.sdk import Problem
@@ -516,8 +518,15 @@ async def test_an_account_by_statement_counts_as_an_investment(
     invested = await call_route(sam, "GET", "/wealth/widget/invested")
     gain = await call_route(sam, "GET", "/wealth/widget/gain")
     assert value["value"] == 9100  # 10 at 110, and the 3a's statement
-    assert invested["value"] == 8000 and "1 account(s) by statement" in invested["detail"]
+    assert invested["value"] == 8000 and "in 2 account(s)" in invested["detail"]
     assert gain["value"] == 1100
+    # "Show all" opens the accounts the figures add up.
+    link = parse_qs(urlparse(str(value["link"])).query)
+    async with as_person(sam) as client:
+        shown = (await client.list("wealth.account", where=json.loads(link["where"][0])))["records"]
+    assert sum(Decimal(str(a["value"])) for a in shown) == 9100
+    assert sum(Decimal(str(a["invested"])) for a in shown) == 8000
+    assert sum(Decimal(str(a["gain"])) for a in shown) == 1100
     over_time = await call_route(sam, "GET", "/wealth/widget/value_over_time")
     points = {p["label"]: p["value"] for p in over_time["points"]}
     assert points["01.2026"] == 8000  # the 3a only: the holding has no price yet then

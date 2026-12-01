@@ -191,7 +191,7 @@ module = Module(
     views=(
         ListView(
             "wealth.account",
-            ("name", "kind", "institution", "value", "paid_in", "gain_percent", "closed"),
+            ("name", "kind", "institution", "value", "invested", "gain", "gain_percent", "closed"),
             sort=("name",),
             search=("name", "institution"),
         ),
@@ -274,8 +274,16 @@ module = Module(
                     ),
                 ),
                 FormSection(
-                    "Paid in and gain",
-                    ("paid_in", "deposits", "withdrawals", "gain", "gain_percent"),
+                    "Invested and gain",
+                    (
+                        "invested",
+                        "holdings_cost",
+                        "paid_in",
+                        "deposits",
+                        "withdrawals",
+                        "gain",
+                        "gain_percent",
+                    ),
                 ),
                 FormSection("Note", ("note",)),
             ),

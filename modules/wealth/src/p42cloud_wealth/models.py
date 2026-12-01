@@ -75,6 +75,9 @@ PROFILE = Table(
     display="currency",
 )
 
+_VALUE = "(coalesce(positions_value, 0) + coalesce(other_value, 0))"
+_INVESTED = "(coalesce(holdings_cost, 0) + coalesce(deposits, 0) - coalesce(withdrawals, 0))"
+
 ACCOUNT = Table(
     "account",
     "Account",
@@ -105,8 +108,16 @@ ACCOUNT = Table(
             "coalesce(positions_value, 0) + coalesce(other_value, 0)",
             currency_field="reporting_currency",
         ),
-        # For accounts kept by valuations (pillar 3a, pension fund): what was paid in, and what
-        # it gained. A formula can't name another formula, so value and paid in are spelt out.
+        # What went in: the holdings at cost, and for accounts kept by valuations (a pillar 3a)
+        # what was paid in. A formula can't name another formula, so each is spelt out.
+        "holdings_cost": Rollup(
+            "Holdings at cost",
+            "wealth.position",
+            "account",
+            field="cost_basis",
+            currency_field="reporting_currency",
+            read_only=True,
+        ),
         "deposits": Rollup(
             "Deposits",
             "wealth.transaction",
@@ -130,18 +141,19 @@ ACCOUNT = Table(
             "coalesce(deposits, 0) - coalesce(withdrawals, 0)",
             currency_field="reporting_currency",
         ),
-        # Times deposits / deposits: empty, not the whole value, when nothing was paid in.
+        "invested": Formula(
+            "Invested",
+            _INVESTED,
+            currency_field="reporting_currency",
+        ),
+        # Times invested / invested: empty, not the whole value, when nothing went in.
         "gain": Formula(
             "Gain",
-            "(coalesce(positions_value, 0) + coalesce(other_value, 0)"
-            " - coalesce(deposits, 0) + coalesce(withdrawals, 0)) * (deposits / deposits)",
+            f"({_VALUE} - {_INVESTED}) * (({_INVESTED}) / ({_INVESTED}))",
             currency_field="reporting_currency",
         ),
         "gain_percent": Formula(
-            "Gain (%)",
-            "round((coalesce(positions_value, 0) + coalesce(other_value, 0)"
-            " - coalesce(deposits, 0) + coalesce(withdrawals, 0))"
-            " / (coalesce(deposits, 0) - coalesce(withdrawals, 0)) * 100, 2)",
+            "Gain (%)", f"round(({_VALUE} - {_INVESTED}) / ({_INVESTED}) * 100, 2)"
         ),
     },
     label_plural="Accounts",

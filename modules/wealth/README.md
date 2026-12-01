@@ -1,6 +1,6 @@
 # Wealth (`wealth`)
 
-Version: 0.1.5 · Last updated: 2026-12-01
+Version: 0.1.6 · Last updated: 2026-12-01
 
 ## Purpose
 
@@ -21,7 +21,7 @@ Core dependency: no
 | Table | What a record is | Main fields | Notes |
 |---|---|---|---|
 | `wealth.profile` | A person's wealth settings | currency | Personal; one per person; without one, the main currency (`sys.main_currency`) |
-| `wealth.account` | Where wealth is kept | name, kind (bank, securities, pension fund, pillar 3a, crypto, real estate, vehicle, other), bank or provider, currency, opened, closed, counts in net worth; holdings (roll-up of its positions), other value (newest valuation), value; deposits, withdrawals (roll-ups of its transactions), paid in, gain, gain % | Personal; gain stays empty without deposits |
+| `wealth.account` | Where wealth is kept | name, kind (bank, securities, pension fund, pillar 3a, crypto, real estate, vehicle, other), bank or provider, currency, opened, closed, counts in net worth; holdings (roll-up of its positions), other value (newest valuation), value; holdings at cost (roll-up of its positions), deposits, withdrawals (roll-ups of its transactions), paid in, invested (holdings at cost and paid in), gain, gain % | Personal; gain stays empty when nothing went in |
 | `wealth.liability` | A debt | name, kind (mortgage, loan, other), lender, currency, rate, fixed until, paid off a year, secured by (an account); owed (newest valuation) | Personal |
 | `wealth.instrument` | A listing that's bought and sold | name, kind, ISIN, ticker, exchange, priced in, price source (none, Yahoo, Kraken), symbol; last price, price problem | Shared: everyone with the role reads and adds; whoever added it (or an administrator) changes and deletes it, once nobody holds or trades it; its prices go with it |
 | `wealth.price` | A closing price | instrument, date, price, currency, origin (by hand, Yahoo, Kraken) | One per instrument and day; in the instrument's currency only |

@@ -57,9 +57,13 @@ can have one too, for the cash it holds.
 
 To see what such an account gained, enter what you paid in as **Deposits** (and what you took
 out as **Withdrawals**), for example your yearly pillar 3a contributions. The account then shows
-**Paid in**, **Gain** (its value less what you paid in) and **Gain (%)**. You don't need to
-enter the funds it's invested in. On the dashboard it counts with your holdings: in Holdings,
-Invested, Gain and their charts over time, from its first valuation on.
+**Paid in**, **Gain** and **Gain (%)**. You don't need to enter the funds it's invested in.
+
+Every account shows what went in, **Invested** (its holdings at cost, and what you paid in),
+and its **Gain** (its value less that). On the dashboard, **Holdings**, **Invested** and
+**Gain** add up the open accounts something went into, a pillar 3a with deposits included;
+**Show all** opens those accounts, and the list's totals are the figures. **Net worth**'s Show
+all opens the accounts that count in it (less your debts, which are listed under Debts).
 
 ## Debts
 
