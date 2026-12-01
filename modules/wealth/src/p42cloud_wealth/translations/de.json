@@ -38,6 +38,11 @@
    "text": "Gewinn"
   },
   {
+   "key": "sys.field|wealth.account.holdings_cost|label",
+   "english": "Holdings at cost",
+   "text": "Positionen zum Einstandswert"
+  },
+  {
    "key": "sys.field|wealth.account.in_net_worth|label",
    "english": "Counts in net worth",
    "text": "Zählt zum Nettovermögen"
@@ -46,6 +51,11 @@
    "key": "sys.field|wealth.account.institution|label",
    "english": "Bank or provider",
    "text": "Bank oder Anbieter"
+  },
+  {
+   "key": "sys.field|wealth.account.invested|label",
+   "english": "Invested",
+   "text": "Investiert"
   },
   {
    "key": "sys.field|wealth.account.kind|choice:bank",
@@ -769,8 +779,8 @@
   },
   {
    "key": "sys.form_view|wealth.account|section:4",
-   "english": "Paid in and gain",
-   "text": "Einzahlungen und Gewinn"
+   "english": "Invested and gain",
+   "text": "Investiert und Gewinn"
   },
   {
    "key": "sys.form_view|wealth.account|section:5",

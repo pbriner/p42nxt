@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6
+
+- **Show all** on Net worth, Holdings, Invested and Gain opens the accounts the figure adds up,
+  and the list's totals match it (it opened your holdings, without a pillar 3a or other
+  accounts).
+- **Accounts** show what went in (**Invested**: holdings at cost and what was paid in) and their
+  gain, for every account, not only those kept by statements.
+
 ## 0.1.5
 
 - **Dashboard**: an account kept by statements with deposits, like a pillar 3a, counts in

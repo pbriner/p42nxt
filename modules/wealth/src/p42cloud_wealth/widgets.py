@@ -1,12 +1,14 @@
 """The wealth dashboard: figures and charts as source widgets (routes of the module, read as
 the person, so only their own records), and list widgets where a list can add it up itself."""
 
+import json
 from bisect import bisect_right
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Any
+from urllib.parse import urlencode
 
 from p42cloud.sdk import Client, Problem, Route, RouteRequest, Widget
 
@@ -29,6 +31,8 @@ class View:
     positions: list[dict[str, Any]]
     # Investments kept by statements (a pillar 3a): paid in, valued, and no holdings of their own.
     by_statement: list[dict[str, Any]]
+    # Accounts something went into: what Holdings, Invested and Gain add up, as their list does.
+    invested_in: list[dict[str, Any]]
 
 
 def _by_statement(accounts: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -42,15 +46,35 @@ def _by_statement(accounts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def _open_on(today: date) -> dict[str, Any]:
+    return {
+        "or": [
+            {"field": "closed", "op": "empty"},
+            {"field": "closed", "op": "gt", "value": str(today)},
+        ]
+    }
+
+
+def _invested_in(today: date) -> dict[str, Any]:
+    return {"and": [{"field": "invested", "op": "gt", "value": 0}, _open_on(today)]}
+
+
+def _accounts_link(where: dict[str, Any]) -> str:
+    """The accounts list with this filter: its totals are the figure's."""
+    return "/list/wealth.account?" + urlencode({"where": json.dumps(where)})
+
+
 async def view(request: RouteRequest) -> View:
     client = Client.of(request)
+    today = date.today()
     return View(
         client,
         request.person,
-        date.today(),
+        today,
         await currency_of(client, request.person),
         await every(client, "wealth.position", where={"field": "quantity", "op": "gt", "value": 0}),
         _by_statement(await every(client, "wealth.account")),
+        await every(client, "wealth.account", where=_invested_in(today)),
     )
 
 
@@ -68,22 +92,15 @@ def _without_price(v: View) -> str:
 
 
 def _counted(v: View) -> str:
-    found = f"{len(_held(v))} holding(s)"
-    if v.by_statement:
-        found += f", {len(v.by_statement)} account(s) by statement"
-    return found
+    return f"{len(_held(v))} holding(s) in {len(v.invested_in)} account(s)"
 
 
 def _value(v: View) -> Decimal:
-    return sum((number(p["value_own"]) for p in _priced(v)), ZERO) + sum(
-        (number(a["other_value"]) for a in v.by_statement), ZERO
-    )
+    return sum((number(a["value"]) for a in v.invested_in), ZERO)
 
 
-def _cost(v: View, positions: list[dict[str, Any]]) -> Decimal:
-    return sum((number(p["cost_basis"]) for p in positions), ZERO) + sum(
-        (number(a["paid_in"]) for a in v.by_statement), ZERO
-    )
+def _cost(v: View) -> Decimal:
+    return sum((number(a["invested"]) for a in v.invested_in), ZERO)
 
 
 # ---- figures ----
@@ -94,31 +111,37 @@ async def _net_worth(v: View) -> dict[str, Any]:
     detail = f"Assets {worth.assets:,.2f} · debts {worth.liabilities:,.2f}"
     if worth.missing:
         detail += f" · no value yet: {', '.join(worth.missing[:3])}"
-    return {"value": float(round(worth.net, 2)), "unit": worth.currency, "detail": detail}
+    counted = {"and": [{"field": "in_net_worth", "op": "eq", "value": True}, _open_on(v.today)]}
+    return {
+        "value": float(round(worth.net, 2)),
+        "unit": worth.currency,
+        "detail": detail,
+        "link": _accounts_link(counted),
+    }
 
 
 async def _invested(v: View) -> dict[str, Any]:
     return {
-        "value": float(round(_cost(v, _held(v)), 2)),
+        "value": float(round(_cost(v), 2)),
         "unit": v.currency,
         "detail": f"{_counted(v)}, at average cost or paid in",
+        "link": _accounts_link(_invested_in(v.today)),
     }
 
 
 async def _holdings_value(v: View) -> dict[str, Any]:
-    latest = "At the latest prices and statements" if v.by_statement else "At the latest prices"
     return {
         "value": float(round(_value(v), 2)),
         "unit": v.currency,
-        "detail": f"{latest}{_without_price(v)}",
+        "detail": f"At the latest prices and statements{_without_price(v)}",
+        "link": _accounts_link(_invested_in(v.today)),
     }
 
 
 async def _gain(v: View) -> dict[str, Any]:
-    if not _priced(v) and not v.by_statement:
-        return {"text": "—", "detail": "No priced holdings yet."}
-    value = _value(v)
-    cost = _cost(v, _priced(v))
+    if not v.invested_in:
+        return {"text": "—", "detail": "Nothing invested yet."}
+    value, cost = _value(v), _cost(v)
     gain = value - cost
     percent = f"{gain / cost * 100:+.2f} %" if cost else ""
     return {
@@ -126,6 +149,7 @@ async def _gain(v: View) -> dict[str, Any]:
         "unit": v.currency,
         "detail": f"{percent} not yet realised{_without_price(v)}".strip(),
         "tone": "good" if gain >= 0 else "bad",
+        "link": _accounts_link(_invested_in(v.today)),
     }
 
 
