@@ -54,6 +54,11 @@ Your bank account, pension fund, house or car have no price. Give them a **Valua
 on a day, from a statement or your own estimate. The newest one counts. A securities account
 can have one too, for the cash it holds.
 
+To see what such an account gained, enter what you paid in as **Deposits** (and what you took
+out as **Withdrawals**), for example your yearly pillar 3a contributions. The account then shows
+**Paid in**, **Gain** (its value less what you paid in) and **Gain (%)**. You don't need to
+enter the funds it's invested in.
+
 ## Debts
 
 **Debts** → New: a mortgage or a loan, with its rate and what you pay off a year. What you still
@@ -68,4 +73,5 @@ every night.
 The months before you started are worked out once, back to your first transaction or
 valuation: what you held then at that month's price, and the newest valuations then. A holding
 with no price or exchange rate for a month is left out of it. A month that's written stays as
-it is, so enter old transactions before the first night.
+it is. When you enter old transactions or valuations later, delete the months they change under
+**Net worth by month**: the next night works them out again.

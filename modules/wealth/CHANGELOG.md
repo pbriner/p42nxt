@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4
+
+- **Paid in and gain** for accounts kept by valuations, like a pillar 3a or a pension fund:
+  enter your contributions as deposits, and the account shows what you paid in, its gain and
+  its gain in percent. The account list shows paid in and gain (%).
+- **Net worth by month**: you can delete a month; the next night works it out again from your
+  records, for example after entering old valuations.
+
 ## 0.1.3
 
 - **Fixed**: the earlier months worked out by 0.1.2 kept many decimals in their split by

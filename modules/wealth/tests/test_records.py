@@ -422,3 +422,65 @@ async def test_the_months_0_1_2_worked_out_are_rounded(
     async with as_system() as client:
         found = await client.get("wealth.snapshot", made["sys_id"])
     assert found["by_kind"] == {"crypto": "5.83", "securities": "129748.86"}
+
+
+async def test_an_account_kept_by_valuations_shows_what_it_gained(
+    as_system: Acting, as_person: Acting
+) -> None:
+    sam = await saver(as_system)
+    pillar = await account(as_person, sam, name="3a", kind="pillar3a")
+    bank = await account(as_person, sam, name="Bank", kind="bank")
+    for year, amount in (("2024", "7056"), ("2025", "7258")):
+        await transaction(
+            as_person,
+            sam,
+            account=pillar["sys_id"],
+            kind="deposit",
+            date=f"{year}-12-31",
+            amount=amount,
+        )
+    await transaction(
+        as_person, sam, account=pillar["sys_id"], kind="withdrawal", date="2026-01-31", amount="314"
+    )
+    async with as_person(sam) as client:
+        for target in (pillar, bank):
+            await client.create(
+                "wealth.valuation",
+                {"account": target["sys_id"], "date": "2026-02-01", "value": "15000"},
+            )
+    found = await get(as_person, sam, "wealth.account", pillar["sys_id"])
+    assert Decimal(str(found["paid_in"])) == 14000  # 7056 + 7258 - 314
+    assert Decimal(str(found["gain"])) == 1000
+    assert Decimal(str(found["gain_percent"])) == Decimal("7.14")
+    # Nothing paid in: no gain rather than the whole value.
+    plain = await get(as_person, sam, "wealth.account", bank["sys_id"])
+    assert plain["gain"] is None and plain["gain_percent"] is None
+
+
+async def test_a_deleted_month_is_worked_out_again(
+    as_system: Acting, as_person: Acting, run_job: RunJob
+) -> None:
+    sam = await saver(as_system)
+    pillar = await account(as_person, sam, name="3a", kind="pillar3a")
+    async with as_person(sam) as client:
+        value = await client.create(
+            "wealth.valuation", {"account": pillar["sys_id"], "date": "2025-06-30", "value": "100"}
+        )
+    await run_job("wealth.snapshot")
+
+    async def june() -> dict[str, Any]:
+        async with as_person(sam) as client:
+            found = (await client.list("wealth.snapshot", limit=100))["records"]
+        return next(s for s in found if str(s["month"])[:10] == "2025-06-30")
+
+    old = await june()
+    assert Decimal(str(old["assets"])) == 100
+    async with as_person(sam) as client:
+        # The statement said 120: corrected, June stays as written until it's deleted.
+        await client.update(
+            "wealth.valuation", str(value["sys_id"]), {"value": "120"}, value["_etag"]
+        )
+        await client.delete("wealth.snapshot", str(old["sys_id"]), str(old["_etag"]))
+    await run_job("wealth.snapshot")
+    again = await june()
+    assert again["sys_id"] != old["sys_id"] and Decimal(str(again["assets"])) == 120

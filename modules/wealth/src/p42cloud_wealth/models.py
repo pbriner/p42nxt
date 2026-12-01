@@ -105,6 +105,44 @@ ACCOUNT = Table(
             "coalesce(positions_value, 0) + coalesce(other_value, 0)",
             currency_field="reporting_currency",
         ),
+        # For accounts kept by valuations (pillar 3a, pension fund): what was paid in, and what
+        # it gained. A formula can't name another formula, so value and paid in are spelt out.
+        "deposits": Rollup(
+            "Deposits",
+            "wealth.transaction",
+            "account",
+            field="amount_own",
+            where={"kind": "deposit"},
+            currency_field="reporting_currency",
+            read_only=True,
+        ),
+        "withdrawals": Rollup(
+            "Withdrawals",
+            "wealth.transaction",
+            "account",
+            field="amount_own",
+            where={"kind": "withdrawal"},
+            currency_field="reporting_currency",
+            read_only=True,
+        ),
+        "paid_in": Formula(
+            "Paid in",
+            "coalesce(deposits, 0) - coalesce(withdrawals, 0)",
+            currency_field="reporting_currency",
+        ),
+        # Times deposits / deposits: empty, not the whole value, when nothing was paid in.
+        "gain": Formula(
+            "Gain",
+            "(coalesce(positions_value, 0) + coalesce(other_value, 0)"
+            " - coalesce(deposits, 0) + coalesce(withdrawals, 0)) * (deposits / deposits)",
+            currency_field="reporting_currency",
+        ),
+        "gain_percent": Formula(
+            "Gain (%)",
+            "round((coalesce(positions_value, 0) + coalesce(other_value, 0)"
+            " - coalesce(deposits, 0) + coalesce(withdrawals, 0))"
+            " / (coalesce(deposits, 0) - coalesce(withdrawals, 0)) * 100, 2)",
+        ),
     },
     label_plural="Accounts",
     owner="owner",
