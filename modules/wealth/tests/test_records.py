@@ -1,11 +1,14 @@
 """Accounts, transactions and positions as a person keeps them, and only they see them."""
 
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from p42cloud.sdk import Problem
 from p42cloud.sdk.testing import CallRoute, RunJob
+from sqlalchemy.ext.asyncio import create_async_engine
 
+from p42cloud_wealth import round_snapshots
 from tests.helpers import Acting, account, get, instrument, price, saver, transaction
 
 
@@ -391,3 +394,31 @@ async def test_months_before_the_first_snapshot_are_worked_out_once(
     await run_job("wealth.snapshot")
     again = await months()
     assert len(again) == len(found) and again["2026-06-30"]["assets"] == june["assets"]
+
+
+async def test_the_months_0_1_2_worked_out_are_rounded(
+    as_system: Acting, p42_installation: Any
+) -> None:
+    sam = await saver(as_system)
+    async with as_system() as client:
+        made = await client.create(
+            "wealth.snapshot",
+            {
+                "owner": sam,
+                "month": "2025-03-31",
+                "currency": "CHF",
+                "assets": "129754.69",
+                "liabilities": "0",
+                "net_worth": "129754.69",
+                "by_kind": {"crypto": "5.825", "securities": "129748.861861110000000000"},
+            },
+        )
+    owner = create_async_engine(p42_installation.owner_database_url)
+    try:
+        async with owner.begin() as conn:
+            await round_snapshots(conn)
+    finally:
+        await owner.dispose()
+    async with as_system() as client:
+        found = await client.get("wealth.snapshot", made["sys_id"])
+    assert found["by_kind"] == {"crypto": "5.83", "securities": "129748.86"}

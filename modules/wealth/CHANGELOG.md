@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- **Fixed**: the earlier months worked out by 0.1.2 kept many decimals in their split by
+  account kind. Snapshots now keep cents, and the months already recorded are rounded on the
+  update.
+
 ## 0.1.2
 
 - **Net worth by month** starts at your first transaction or valuation: the months before the

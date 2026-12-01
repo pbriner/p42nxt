@@ -21,6 +21,7 @@ from p42cloud.sdk import (
     Item,
     Job,
     ListView,
+    Migration,
     Module,
     RelatedList,
     Role,
@@ -29,6 +30,8 @@ from p42cloud.sdk import (
     UIAction,
     package_version,
 )
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from p42cloud_wealth import networth, prices
 from p42cloud_wealth.hooks import HOOKS, invalid
@@ -105,6 +108,18 @@ async def _repeat(run: ActionRun) -> ActionResult:
     return ActionResult(message=f"Entered again for {made['date']}: see Transactions.")
 
 
+async def round_snapshots(conn: AsyncConnection) -> None:
+    """0.1.2 kept the months it worked out with every decimal of prices and rates in the split
+    by kind; snapshots keep cents, like their money fields."""
+    await conn.execute(
+        text(
+            "UPDATE wealth.snapshot SET by_kind = (SELECT jsonb_object_agg(key,"
+            " to_jsonb(round(value::numeric, 2)::text)) FROM jsonb_each_text(by_kind))"
+            " WHERE deleted IS NULL AND by_kind IS NOT NULL AND by_kind <> '{}'::jsonb"
+        )
+    )
+
+
 module = Module(
     id="wealth",
     name="Wealth",
@@ -114,6 +129,7 @@ module = Module(
     tables=TABLES,
     roles=(USER, KEEPER),
     hooks=HOOKS,
+    migrations=(Migration("0.1.3", round_snapshots),),
     docs=Path(__file__).parent / "docs",
     translations=Path(__file__).parent / "translations",
     description="Your accounts, investments and debts, and your net worth.",

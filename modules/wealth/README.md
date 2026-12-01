@@ -1,6 +1,6 @@
 # Wealth (`wealth`)
 
-Version: 0.1.2 · Last updated: 2026-11-30
+Version: 0.1.3 · Last updated: 2026-11-30
 
 ## Purpose
 
