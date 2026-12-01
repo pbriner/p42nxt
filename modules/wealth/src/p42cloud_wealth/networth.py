@@ -8,7 +8,7 @@ import calendar
 from bisect import bisect_right
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
 
 from p42cloud.sdk import Client, JobRun, Problem
@@ -16,6 +16,8 @@ from p42cloud.sdk import Client, JobRun, Problem
 from p42cloud_wealth.book import ZERO, books, number
 from p42cloud_wealth.hooks import currency_of, in_currency
 from p42cloud_wealth.paging import every
+
+CENT = Decimal("0.01")
 
 
 @dataclass
@@ -59,15 +61,20 @@ def month_end(day: date) -> date:
     return day.replace(day=calendar.monthrange(day.year, day.month)[1])
 
 
+def cents(value: Decimal) -> str:
+    return str(value.quantize(CENT, ROUND_HALF_EVEN))
+
+
 def _values(owner: Any, month: date, worth: NetWorth) -> dict[str, Any]:
     return {
         "owner": str(owner),
         "month": str(month),
         "currency": worth.currency,
-        "assets": str(worth.assets),
-        "liabilities": str(worth.liabilities),
-        "net_worth": str(worth.net),
-        "by_kind": {k: str(v) for k, v in sorted(worth.by_kind.items())},
+        "assets": cents(worth.assets),
+        "liabilities": cents(worth.liabilities),
+        "net_worth": cents(worth.net),
+        # Prices and rates carry more decimals; a snapshot keeps what the money fields keep.
+        "by_kind": {k: cents(v) for k, v in sorted(worth.by_kind.items())},
     }
 
 
