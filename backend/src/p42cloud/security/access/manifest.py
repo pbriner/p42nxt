@@ -50,6 +50,8 @@ PERSONAL = (
     "sys.related_layout",
     "sys.connection",
     "sys.connection_secret",
+    "sys.share_group",
+    "sys.share_member",
 )
 MINE = {"field": "owner", "op": "eq", "value": "@me"}
 # Sessions and tokens are the person's own.

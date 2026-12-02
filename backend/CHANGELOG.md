@@ -2,6 +2,18 @@
 
 The core (`sys`): the engine and the platform's own features.
 
+## 0.58.0
+
+- **Sharing groups**: under My work → **My sharing groups**, anyone makes groups of people they
+  share with ("Family", "Tax adviser") and adds or removes members themselves, without an
+  administrator. Only the group's owner sees it.
+- **Share with a group**: a share names a person or one of the owner's sharing groups. Members
+  see what's shared with the group while they're in it.
+- **What I share** under My work lists the shares a person made.
+- **Records that belong to another**: a personal table declares `belongs_to` (references to its
+  parent records); whoever a parent is shared with sees its records too, with the same right
+  (`Table(..., belongs_to=("account",))`).
+
 ## 0.57.0
 
 - **Removing a test copy**: on a ready copy under Platform → Automation → **Test copies**,

@@ -13,4 +13,6 @@ TABLE_HOOKS = (
     TableHook("sys.role_include", before=guards.role_include, after=guards.recompute),
     TableHook("sys.person", after=groups.person_changed),
     TableHook("sys.share", before=sharing.share),
+    TableHook("sys.share_group", before=sharing.share_group),
+    TableHook("sys.share_member", before=sharing.share_member),
 )
