@@ -23,6 +23,7 @@ from p42cloud.data.types.any_record import AnyRecord
 from p42cloud.data.types.boolean import Boolean
 from p42cloud.data.types.datetime import DateTime
 from p42cloud.data.types.reference import Reference
+from p42cloud.data.types.string import String
 from p42cloud.kernel.context import Access, Permit, current
 from p42cloud.kernel.errors import Problem
 
@@ -32,14 +33,43 @@ SHARE = Table(
     {
         "table": Reference("Table", "sys.table", required=True),
         "record": AnyRecord("Record", table_field="table", required=True),
-        "person": Reference("Shared with", "sys.person", required=True),
+        # A person or one of the owner's sharing groups, not both.
+        "person": Reference("Shared with", "sys.person"),
+        "group": Reference("Shared with the group", "sys.share_group"),
         "edit": Boolean("May change it", required=True, default=False),
         "until": DateTime("Until"),
         # Set by the system to the record's owner when the share is made.
         "owner": Reference("Shared by", "sys.person"),
     },
     label_plural="Shares",
-    unique_together=(("table", "record", "person"),),
+    unique_together=(("table", "record", "person"), ("table", "record", "group")),
+)
+# A group of people a person shares with ("Family", "Tax adviser"), kept by that person alone:
+# people join and leave without anything being shared again.
+SHARE_GROUP = Table(
+    "share_group",
+    "Sharing group",
+    {
+        "name": String("Name", max_length=80, required=True),
+        "description": String("Description", max_length=400),
+        "owner": Reference("Owner", "sys.person", required=True),
+    },
+    label_plural="Sharing groups",
+    owner="owner",
+    unique_together=(("owner", "name"),),
+)
+SHARE_MEMBER = Table(
+    "share_member",
+    "Member",
+    {
+        "group": Reference("Group", "sys.share_group", required=True, on_delete="cascade"),
+        "person": Reference("Person", "sys.person", required=True),
+        # The group's owner, set by the system.
+        "owner": Reference("Owner", "sys.person", required=True),
+    },
+    label_plural="Members",
+    owner="owner",
+    unique_together=(("group", "person"),),
 )
 CHANGES = frozenset({"write", "delete", "restore"})
 
@@ -85,11 +115,21 @@ class Rules:
         owner = f"{alias}.{ident(table.owner_field)} = {self._me}"
         if operation == "create" or (operation in CHANGES and name == table.owner_field):
             return owner
-        shared = (
-            f"sys.p42_shared({self.query.bind(table.key)}, {alias}.sys_id, {self._me},"
-            f" {'true' if operation in CHANGES else 'false'})"
-        )
-        return f"({owner} OR {shared})"
+        edit = "true" if operation in CHANGES else "false"
+        shared = [
+            f"sys.p42_shared({self.query.bind(table.key)}, {alias}.sys_id, {self._me}, {edit})"
+        ]
+        # Records that belong to a parent (an account's transactions) come with its share.
+        fields = {f.name: f for f in table.active_fields()}
+        for holder in table.belongs_to:
+            parent = fields.get(holder)
+            target = parent.field.options.get("table") if parent else None
+            if target:
+                shared.append(
+                    f"sys.p42_shared({self.query.bind(str(target))}, {alias}.{ident(holder)},"
+                    f" {self._me}, {edit})"
+                )
+        return f"({owner} OR {' OR '.join(shared)})"
 
     def allows(self, table: TableDef, operation: str) -> bool:
         """Whether any grant allows the operation on the table at all."""

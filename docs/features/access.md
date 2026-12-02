@@ -14,7 +14,9 @@ A person gets a role only through a group. Nothing is allowed by default.
 | `sys.role_include` | A role including another role's grants |
 | `sys.grant` | One operation (read, create, write, delete, restore) on one table, optionally only for records matching a condition and only for some fields |
 | `sys.group_role` | A role held by a group, optionally narrowed by a condition for this group only |
-| `sys.share` | A personal record shared with a person: to read or to change, optionally until a time |
+| `sys.share` | A personal record shared with a person or a sharing group: to read or to change, optionally until a time |
+| `sys.share_group` | A group of people one person shares with ("Family", "Tax adviser"); that person's alone |
+| `sys.share_member` | A person in a sharing group |
 
 An inactive person has no access at all, whatever their groups.
 
@@ -126,10 +128,22 @@ Table("budget", "Budget", {..., "owner": Reference("Owner", "sys.person", requir
 - **Only the owner, and people they share a record with, see it.** No group, role or
   administrator overrides that; grants still decide what they may do with it.
 - A new record must be the creator's own.
-- **Sharing**: the owner shares a record with a person, to read or to change, optionally until a
-  time. Only the owner shares, changes or ends a share. People see the shares they made and the
-  ones made with them.
+- **Sharing**: the owner shares a record with a person or one of their sharing groups, to read or
+  to change, optionally until a time. Only the owner shares, changes or ends a share. People see
+  the shares they made and the ones made with them. In the app: the **Shares** list on the
+  record's form, and **What I share** under My work.
+- **Sharing groups** (My work → **My sharing groups**) are made and kept by one person, without
+  an administrator: only they see a group and add or remove its members. Whoever is in a group
+  sees what's shared with it; someone who leaves stops seeing it, with nothing shared again.
 - Someone a record is shared with, even to change it, can't change whose it is.
+- **Records that belong to another** (an account's transactions): a personal table declares the
+  references to its parents, and whoever a parent is shared with sees its records too, with the
+  same right. New records still come only from their owner.
+
+  ```python
+  Table("transaction", "Transaction", {..., "account": Reference("Account", "wealth.account")},
+        owner="owner", belongs_to=("account",))
+  ```
 - **A module's own jobs** (its service account) see and change the personal records of the
   module's own tables, for everyone they work for (a buy for each plan's owner), within the
   module's grants. No other module's jobs, and no person, get that.
@@ -140,7 +154,7 @@ Table("budget", "Budget", {..., "owner": Reference("Owner", "sys.person", requir
 |---|---|
 | `sys.admin` | People and sign-in providers: everything. Groups, roles, grants, metadata and external IDs: read. Sessions and API tokens: read and end |
 | `sys.access_admin` | People and metadata: read. Groups, memberships, roles, included roles, grants, group roles: everything |
-| `sys.user` | People's name, kind and whether active, and all of their own record; groups' names: read. Their own shares: everything. Their own sessions and API tokens: read and end |
+| `sys.user` | People's name, kind and whether active, and all of their own record; groups' names: read. Their own shares, sharing groups and members: everything. Their own sessions and API tokens: read and end |
 
 `sys.admin` and `sys.access_admin` are powerful. A new installation has an **Administrators**
 group holding both, an **Everyone** group (rule: every employee and external person) holding

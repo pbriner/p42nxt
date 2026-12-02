@@ -47,6 +47,9 @@ class Table:
     work_notes: bool = False
     # Sensitive: each read of its records over the API is an entry of the audit log.
     log_reads: bool = False
+    # A personal table whose records belong to a parent record (references to personal
+    # tables): whoever a parent is shared with sees its records too, with the same right.
+    belongs_to: tuple[str, ...] = field(default_factory=tuple[str])
 
 
 def _field_problems(table: str, name: str, declared: Field) -> list[FieldError]:
@@ -86,6 +89,7 @@ def _table_problems(declared: Table) -> list[FieldError]:
     found: list[FieldError] = []
     for name, declared_field in declared.fields.items():
         found += _field_problems(declared.name, name, declared_field)
+    found += _belongs_problems(declared)
     if declared.display is not None and declared.display not in declared.fields:
         found.append(
             FieldError(declared.name, "bad_display", "The display field must be one of its fields.")
@@ -118,6 +122,24 @@ def _table_problems(declared: Table) -> list[FieldError]:
                 FieldError(declared.name, "bad_unique", f"Unknown fields: {', '.join(unknown)}.")
             )
     return found
+
+
+def _belongs_problems(declared: Table) -> list[FieldError]:
+    if not declared.belongs_to:
+        return []
+    if isinstance(declared.belongs_to, str) or declared.owner is None:
+        return [
+            FieldError(
+                declared.name,
+                "bad_belongs_to",
+                "Only a personal table belongs to records, named as a tuple of fields.",
+            )
+        ]
+    return [
+        FieldError(declared.name, "bad_belongs_to", f"{name} must be a reference to a table.")
+        for name in declared.belongs_to
+        if getattr(declared.fields.get(name), "type", None) != "reference"
+    ]
 
 
 def check(schema: str, tables: list[Table]) -> None:
@@ -174,6 +196,7 @@ def to_catalog(schema: str, tables: list[Table]) -> Catalog:
             comments=t.comments,
             work_notes=t.work_notes,
             log_reads=t.log_reads,
+            belongs_to=t.belongs_to,
         )
         for t in tables
     ]

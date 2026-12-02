@@ -6,7 +6,7 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from p42cloud.data import installation, settings
-from p42cloud.data.access import SHARE
+from p42cloud.data.access import SHARE, SHARE_GROUP, SHARE_MEMBER
 from p42cloud.data.catalog import Catalog
 from p42cloud.data.external_ids import EXTERNAL_ID
 from p42cloud.modules import models as module_models
@@ -74,6 +74,8 @@ CORE = Module(
     tables=(
         *people.TABLES,
         *access_models.TABLES,
+        SHARE_GROUP,
+        SHARE_MEMBER,
         SHARE,
         EXTERNAL_ID,
         *sign_in.TABLES,

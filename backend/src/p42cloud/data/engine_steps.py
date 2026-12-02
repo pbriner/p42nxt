@@ -638,6 +638,27 @@ END $$;
 REVOKE ALL ON FUNCTION sys.p42_rollup() FROM PUBLIC;
 """
 
+# A share names a person or one of the owner's sharing groups; a group's members see what's
+# shared with it for as long as they're in it.
+_SHARED_WITH_GROUPS = """
+CREATE OR REPLACE FUNCTION sys.p42_shared(
+    in_table text, in_record uuid, in_person uuid, in_edit boolean)
+RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, sys AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM sys.share s JOIN sys."table" t ON t.sys_id = s."table"
+        WHERE t."schema" || '.' || t.name = in_table AND s.record = in_record
+          AND s.deleted IS NULL
+          AND (s.until IS NULL OR s.until > now()) AND (s.edit OR NOT in_edit)
+          AND (s.person = in_person OR EXISTS (
+              SELECT 1 FROM sys.share_member m JOIN sys.share_group g ON g.sys_id = m."group"
+              WHERE m."group" = s."group" AND m.person = in_person
+                AND m.deleted IS NULL AND g.deleted IS NULL)));
+END $$;
+REVOKE ALL ON FUNCTION sys.p42_shared(text, uuid, uuid, boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sys.p42_shared(text, uuid, uuid, boolean) TO p42_mod_sys;
+"""
+
 STEPS: Final[tuple[tuple[str, str], ...]] = (
     ("0001_context", _CONTEXT),
     ("0002_record_rules", _RECORD_RULES),
@@ -656,4 +677,5 @@ STEPS: Final[tuple[tuple[str, str], ...]] = (
     ("0015_record_numbers", _NUMBERS),
     ("0016_in_use", _IN_USE),
     ("0017_formulas_and_rollups", _FORMULAS),
+    ("0018_shared_with_groups", _SHARED_WITH_GROUPS),
 )

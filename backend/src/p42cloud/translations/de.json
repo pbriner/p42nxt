@@ -3068,6 +3068,11 @@
    "text": "Darf es ändern"
   },
   {
+   "key": "sys.field|sys.share.group|label",
+   "english": "Shared with the group",
+   "text": "Freigegeben für die Gruppe"
+  },
+  {
    "key": "sys.field|sys.share.owner|label",
    "english": "Shared by",
    "text": "Freigegeben von"
@@ -3091,6 +3096,36 @@
    "key": "sys.field|sys.share.until|label",
    "english": "Until",
    "text": "Bis"
+  },
+  {
+   "key": "sys.field|sys.share_group.description|label",
+   "english": "Description",
+   "text": "Beschreibung"
+  },
+  {
+   "key": "sys.field|sys.share_group.name|label",
+   "english": "Name",
+   "text": "Name"
+  },
+  {
+   "key": "sys.field|sys.share_group.owner|label",
+   "english": "Owner",
+   "text": "Inhaber"
+  },
+  {
+   "key": "sys.field|sys.share_member.group|label",
+   "english": "Group",
+   "text": "Gruppe"
+  },
+  {
+   "key": "sys.field|sys.share_member.owner|label",
+   "english": "Owner",
+   "text": "Inhaber"
+  },
+  {
+   "key": "sys.field|sys.share_member.person|label",
+   "english": "Person",
+   "text": "Person"
   },
   {
    "key": "sys.field|sys.sign_in_flow.expires|label",
@@ -3206,6 +3241,11 @@
    "key": "sys.field|sys.state_transition.to_state|label",
    "english": "To",
    "text": "Nach"
+  },
+  {
+   "key": "sys.field|sys.table.belongs_to|label",
+   "english": "Belongs to",
+   "text": "Gehört zu"
   },
   {
    "key": "sys.field|sys.table.comments|label",
@@ -4343,6 +4383,16 @@
    "text": "Einstellung"
   },
   {
+   "key": "sys.form_view|sys.share_group|section:1",
+   "english": "Sharing group",
+   "text": "Freigabegruppe"
+  },
+  {
+   "key": "sys.form_view|sys.share_member|section:1",
+   "english": "Member",
+   "text": "Mitglied"
+  },
+  {
    "key": "sys.form_view|sys.share|section:1",
    "english": "Share",
    "text": "Freigabe"
@@ -4788,6 +4838,16 @@
    "text": "Einstellungen"
   },
   {
+   "key": "sys.list_view|sys.share_group|label",
+   "english": "Sharing groups",
+   "text": "Freigabegruppen"
+  },
+  {
+   "key": "sys.list_view|sys.share_member|label",
+   "english": "Members",
+   "text": "Mitglieder"
+  },
+  {
    "key": "sys.list_view|sys.share|label",
    "english": "Shares",
    "text": "Freigaben"
@@ -5028,6 +5088,16 @@
    "text": "Meine Arbeit"
   },
   {
+   "key": "sys.nav_item|sys.my_shares|label",
+   "english": "What I share",
+   "text": "Was ich freigebe"
+  },
+  {
+   "key": "sys.nav_item|sys.my_shares|section",
+   "english": "My work",
+   "text": "Meine Arbeit"
+  },
+  {
    "key": "sys.nav_item|sys.notification_deliveries|label",
    "english": "Notification deliveries",
    "text": "Benachrichtigungszustellungen"
@@ -5116,6 +5186,16 @@
    "key": "sys.nav_item|sys.settings|section",
    "english": "Modules and data",
    "text": "Module und Daten"
+  },
+  {
+   "key": "sys.nav_item|sys.sharing_groups|label",
+   "english": "My sharing groups",
+   "text": "Meine Freigabegruppen"
+  },
+  {
+   "key": "sys.nav_item|sys.sharing_groups|section",
+   "english": "My work",
+   "text": "Meine Arbeit"
   },
   {
    "key": "sys.nav_item|sys.tables|label",
@@ -6036,6 +6116,26 @@
    "key": "sys.table|sys.setting|label_plural",
    "english": "Settings",
    "text": "Einstellungen"
+  },
+  {
+   "key": "sys.table|sys.share_group|label",
+   "english": "Sharing group",
+   "text": "Freigabegruppe"
+  },
+  {
+   "key": "sys.table|sys.share_group|label_plural",
+   "english": "Sharing groups",
+   "text": "Freigabegruppen"
+  },
+  {
+   "key": "sys.table|sys.share_member|label",
+   "english": "Member",
+   "text": "Mitglied"
+  },
+  {
+   "key": "sys.table|sys.share_member|label_plural",
+   "english": "Members",
+   "text": "Mitglieder"
   },
   {
    "key": "sys.table|sys.share|label",

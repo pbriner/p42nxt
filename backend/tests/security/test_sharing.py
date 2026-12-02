@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from p42cloud.data.catalog import load_catalog
-from p42cloud.data.declarations import Table
+from p42cloud.data.declarations import Table, check
 from p42cloud.data.metadata import declare
 from p42cloud.data.types.decimal import Decimal
 from p42cloud.data.types.reference import Reference
@@ -32,6 +32,7 @@ class Wallet:
     root: uuid.UUID
     tables: uuid.UUID  # sys.table record of the budget table
     plain: uuid.UUID  # sys.table record of a table that isn't personal
+    line: str  # a personal table whose records belong to a budget
 
 
 @pytest.fixture(scope="module")
@@ -51,15 +52,32 @@ async def wallet(
         owner="owner",
     )
     note = Table("note", "Note", {"text": String("Text", max_length=40)})
+    line = Table(
+        "line",
+        "Line",
+        {
+            "budget": Reference("Budget", f"{m}.budget", required=True),
+            "amount": Decimal("Amount", precision=12, scale=2),
+            "owner": Reference("Owner", "sys.person", required=True),
+        },
+        owner="owner",
+        belongs_to=("budget",),
+    )
     with working_as(Context(channel="install")):
         async with owner_transaction(owner) as conn:
-            await declare(conn, m, [budget, note])
+            await declare(conn, m, [budget, note, line])
             everything = ("read", "create", "write", "delete", "restore")
             await write_roles(
                 conn,
                 await load_catalog(conn),
                 m,
-                [Role(f"{m}.user", "User", (Grant(f"{m}.budget", everything),))],
+                [
+                    Role(
+                        f"{m}.user",
+                        "User",
+                        (Grant(f"{m}.budget", everything), Grant(f"{m}.line", everything)),
+                    )
+                ],
             )
     await owner.dispose()
     engine = create_engine(upgraded.database_url)
@@ -78,7 +96,7 @@ async def wallet(
         await records.create("sys.membership", {"group": ADMINISTRATORS, "person": root})
         tables = await records.list("sys.table", where={"field": "schema", "op": "eq", "value": m})
         ids = {r.values["name"]: r.sys_id for r in tables.records}
-    yield Wallet(engine, f"{m}.budget", anna, bob, root, ids["budget"], ids["note"])
+    yield Wallet(engine, f"{m}.budget", anna, bob, root, ids["budget"], ids["note"], f"{m}.line")
     await engine.dispose()
 
 
@@ -171,3 +189,102 @@ async def test_a_share_never_hands_the_record_over(wallet: Wallet) -> None:
             await change(records, wallet.budget, made.sys_id, {"owner": wallet.bob})
     assert refused.value.status == 403
     assert [e.field for e in refused.value.errors] == ["owner"]
+
+
+async def _group(w: Wallet, owner: uuid.UUID, *members: uuid.UUID) -> uuid.UUID:
+    async with acting(w.engine, owner) as records:
+        made = await records.create("sys.share_group", {"name": f"Family {uuid.uuid4().hex[:6]}"})
+        for person in members:
+            await records.create("sys.share_member", {"group": made.sys_id, "person": person})
+    return made.sys_id
+
+
+async def test_a_group_share_reaches_its_members_while_they_are_in_it(wallet: Wallet) -> None:
+    family = await _group(wallet, wallet.anna, wallet.bob)
+    async with acting(wallet.engine, wallet.anna) as records:
+        made = await records.create(wallet.budget, {"name": "House", "owner": wallet.anna})
+        await records.create(
+            "sys.share", {"table": wallet.tables, "record": made.sys_id, "group": family}
+        )
+    async with acting(wallet.engine, wallet.bob) as records:
+        seen = await records.read(wallet.budget, made.sys_id)
+    async with acting(wallet.engine, wallet.root) as records:
+        with pytest.raises(Problem) as outside:
+            await records.read(wallet.budget, made.sys_id)
+    assert seen.values["name"] == "House"
+    assert outside.value.status == 404
+
+    async with acting(wallet.engine, wallet.anna) as records:
+        members = await records.list(
+            "sys.share_member", where={"field": "group", "op": "eq", "value": str(family)}
+        )
+        member = members.records[0]
+        await records.delete("sys.share_member", member.sys_id, member.etag)
+    async with acting(wallet.engine, wallet.bob) as records:
+        with pytest.raises(Problem) as left:
+            await records.read(wallet.budget, made.sys_id)
+    assert left.value.status == 404
+
+
+async def test_a_sharing_group_is_its_owners_alone(wallet: Wallet) -> None:
+    family = await _group(wallet, wallet.anna)
+    bobs = await _group(wallet, wallet.bob)
+    async with acting(wallet.engine, wallet.bob) as records:
+        seen = await records.list("sys.share_group")
+        with pytest.raises(Problem) as joining:
+            await records.create("sys.share_member", {"group": family, "person": wallet.bob})
+    assert family not in {r.sys_id for r in seen.records}
+    assert joining.value.status == 403
+
+    async with acting(wallet.engine, wallet.anna) as records:
+        made = await records.create(wallet.budget, {"name": "Boat", "owner": wallet.anna})
+    refused: list[Problem] = []
+    for shared_with in ({"group": bobs}, {"person": wallet.bob, "group": family}, {}):
+        with pytest.raises(Problem) as problem:
+            async with acting(wallet.engine, wallet.anna) as records:
+                await records.create(
+                    "sys.share", {"table": wallet.tables, "record": made.sys_id, **shared_with}
+                )
+        refused.append(problem.value)
+    assert [p.status for p in refused] == [422, 422, 422]
+
+
+async def test_records_belonging_to_a_shared_record_come_with_it(wallet: Wallet) -> None:
+    async with acting(wallet.engine, wallet.anna) as records:
+        made = await records.create(wallet.budget, {"name": "Trip", "owner": wallet.anna})
+        line = await records.create(
+            wallet.line, {"budget": made.sys_id, "amount": 5, "owner": wallet.anna}
+        )
+    async with acting(wallet.engine, wallet.bob) as records:
+        before = await records.list(wallet.line)
+    assert line.sys_id not in {r.sys_id for r in before.records}
+
+    await _share(wallet, wallet.bob, made.sys_id)
+    async with acting(wallet.engine, wallet.bob) as records:
+        seen = await records.read(wallet.line, line.sys_id)
+        with pytest.raises(Problem) as read_only:
+            await change(records, wallet.line, line.sys_id, {"amount": 7})
+    assert str(seen.values["amount"]) == "5.00"
+    assert read_only.value.status == 403
+
+    async with acting(wallet.engine, wallet.anna) as records:
+        shares = await records.list(
+            "sys.share", where={"field": "record", "op": "eq", "value": str(made.sys_id)}
+        )
+        await change(records, "sys.share", shares.records[0].sys_id, {"edit": True})
+    async with acting(wallet.engine, wallet.bob) as records:
+        changed = await change(records, wallet.line, line.sys_id, {"amount": 7})
+    assert str(changed.values["amount"]) == "7.00"
+
+
+def test_only_a_personal_table_belongs_to_references() -> None:
+    loose = Table(
+        "loose",
+        "Loose",
+        {"name": String("Name", max_length=10), "owner": Reference("O", "sys.person")},
+        owner="owner",
+        belongs_to=("name",),
+    )
+    with pytest.raises(Problem) as refused:
+        check("demo", [loose])
+    assert [e.code for e in refused.value.errors] == ["bad_belongs_to"]

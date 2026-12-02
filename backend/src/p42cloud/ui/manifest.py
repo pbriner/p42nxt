@@ -161,6 +161,9 @@ VIEWS = (
         searchable=False,
     ),
     ListView("sys.connection_secret", ("name", "connection", "updated"), searchable=False),
+    ListView("sys.share", ("table", "record", "person", "group", "edit", "until")),
+    ListView("sys.share_group", ("name", "description")),
+    ListView("sys.share_member", ("group", "person"), searchable=False),
     ListView(
         "sys.job_run",
         (
@@ -205,6 +208,21 @@ NAVIGATION = (
                 filter={"field": "person", "op": "eq", "value": "@me"},
                 icon="supervisor_account",
                 keywords=("away", "holiday", "stand in"),
+            ),
+            Item(
+                "my_shares",
+                "What I share",
+                "sys.share",
+                filter={"field": "owner", "op": "eq", "value": "@me"},
+                icon="share",
+                keywords=("sharing", "family", "access"),
+            ),
+            Item(
+                "sharing_groups",
+                "My sharing groups",
+                "sys.share_group",
+                icon="diversity_3",
+                keywords=("sharing", "family", "adviser"),
             ),
         ),
     ),
