@@ -17,7 +17,7 @@ CENTER = ("center", "costing.center")
 
 async def _results(request: RouteRequest) -> dict[str, Any]:
     """Income less costs this year, per profit center (in the main currency; running costs
-    only: what adds value is in the assets)."""
+    only: what adds value is in the assets; transfers are neither)."""
     client = Client.of(request)
     found: dict[str, Exact] = {}
     names: dict[str, str] = {}
@@ -30,6 +30,8 @@ async def _results(request: RouteRequest) -> dict[str, Any]:
             center = booking.get("profit_center")
             if center is None or booking.get("amount_main") is None:
                 continue
+            if booking["kind"] not in ("cost", "income"):
+                continue  # a transfer (paying off a debt) is neither
             sign = 1 if booking["kind"] == "income" else -1
             found[center] = found.get(center, Exact(0)) + sign * Exact(str(booking["amount_main"]))
         after = page["next"]

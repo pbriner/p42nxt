@@ -1,6 +1,6 @@
 # Finance (`finance`)
 
-Version: 0.2.0 · Last updated: 2026-11-17
+Version: 0.3.2 · Last updated: 2026-12-03
 
 ## Purpose
 
@@ -21,7 +21,7 @@ Core dependency: no
 
 | Table | What a record is | Main fields | Notes |
 |---|---|---|---|
-| `finance.booking` | A cost or income | date, text, partner, cost_type, center, order, currency, amount, invoice_number, paid | Worked out: profit_center, kind, capex, main_currency, amount_main; files and comments |
+| `finance.booking` | A cost or income | date, text, partner, cost_type, center, order, currency, amount, invoice_number, paid | Worked out: profit_center, kind (cost, income, transfer: from the cost type), capex, main_currency, amount_main; a transfer counts in no result, running cost or statement; files and comments |
 | `finance.rental` | A lease for a flat | contract (a lease), center (a cost center), active | |
 | `finance.statement` | A running-cost statement | rental, start, end, state; worked out: currency, costs, advances, due | Flow draft → final; files and comments |
 | `finance.statement_line` | One line of it | statement, kind (cost, advance), cost_type, text, currency, amount | Written by Work out |
