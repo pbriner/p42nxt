@@ -141,7 +141,7 @@ module = Module(
     name="Wealth",
     publisher="p42",
     version=package_version("p42cloud-wealth"),
-    depends_on={"sys": ">=0.57,<1"},
+    depends_on={"sys": ">=0.58,<1"},
     tables=TABLES,
     roles=(USER, KEEPER),
     hooks=HOOKS,

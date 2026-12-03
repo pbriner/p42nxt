@@ -285,6 +285,7 @@ TRANSACTION = Table(
     owner="owner",
     display="date",
     unique_together=(("account", "outside_id"),),
+    belongs_to=("account",),
 )
 
 POSITION = Table(
@@ -323,6 +324,7 @@ POSITION = Table(
     owner="owner",
     display="instrument",
     unique_together=(("account", "instrument"),),
+    belongs_to=("account",),
 )
 
 VALUATION = Table(
@@ -346,6 +348,8 @@ VALUATION = Table(
     label_plural="Valuations",
     owner="owner",
     display="date",
+    # Shared with its account or debt.
+    belongs_to=("account", "liability"),
 )
 
 SNAPSHOT = Table(

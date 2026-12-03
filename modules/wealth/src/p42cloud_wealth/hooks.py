@@ -78,6 +78,16 @@ def _owner(change: Change, current: dict[str, Any]) -> Any:
     return current.get("owner")
 
 
+async def _owners_only(change: Change) -> None:
+    """Shared wealth records are for reading: changing them works with the owner's currency and
+    settings, which the person they're shared with doesn't see."""
+    if change.operation == "create" or change.sys_id is None or by_keeper(change):
+        return
+    found = await Client.of(change).get(change.table.key, str(change.sys_id))
+    if str(found.get("owner")) != str(change.person):
+        raise Problem(403, "not_owner", "Only the owner changes it; it's shared for reading.")
+
+
 # ---- settings ----
 
 
@@ -489,12 +499,27 @@ async def _after_price(change: Change) -> None:
     for position in await every(
         client,
         "wealth.position",
-        where={"field": "instrument", "op": "eq", "value": str(found["instrument"])},
+        where={
+            "and": [
+                {"field": "owner", "op": "eq", "value": str(change.person)},
+                {"field": "instrument", "op": "eq", "value": str(found["instrument"])},
+            ]
+        },
     ):
         await touch(client, "wealth.position", position["sys_id"])
 
 
 HOOKS = (
+    *(
+        TableHook(t, before=_owners_only)
+        for t in (
+            "wealth.account",
+            "wealth.liability",
+            "wealth.valuation",
+            "wealth.transaction",
+            "wealth.position",
+        )
+    ),
     TableHook("wealth.profile", before=_check_profile),
     TableHook("wealth.account", before=_check_account),
     TableHook("wealth.liability", before=_check_liability),
