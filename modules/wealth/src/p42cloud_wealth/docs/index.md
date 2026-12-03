@@ -53,6 +53,21 @@ To bring in an account's past transactions once:
 4. **Import** enters what would be added. Each row comes in once, even if you import the same
    file again.
 
+## Retirement plans
+
+**Retirement plans** → New: the year it starts and the balance then, what you pay in a year
+and the return you expect, a target and its year, and from when you're paid out how much.
+Optionally an inflation rate: future years are then also shown in today's money.
+
+The plan lists a row per year. Each year the contribution goes in at its start, then the
+return is added. Open a year to give it its own contribution (negative: taken out) or return.
+
+Name the plan's accounts (pension fund, pillar 3a, securities) and each year's actual balance
+is what they were worth at its end; the next year starts from it. Without accounts, enter the
+actual balance on the year by hand. The plan shows this year's balance, what's projected at the
+target year, and what's short of the target. The dashboard's **Retirement plan** chart shows
+your first plan, projected against actual.
+
 ## Monthly savings
 
 Open last month's buy and press **Repeat**: give the date and, if they changed, the amount and

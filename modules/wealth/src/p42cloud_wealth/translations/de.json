@@ -588,6 +588,206 @@
    "text": "Besitzer"
   },
   {
+   "key": "sys.field|wealth.retirement_plan.at_target|label",
+   "english": "Projected at the target year",
+   "text": "Erwartet im Zieljahr"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.balance_now|label",
+   "english": "Balance this year",
+   "text": "Stand dieses Jahr"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.contribution|help",
+   "english": "Goes in at the start of each year.",
+   "text": "Wird jeweils zu Jahresbeginn einbezahlt."
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.contribution|label",
+   "english": "Paid in a year",
+   "text": "Einzahlung pro Jahr"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.currency|label",
+   "english": "Currency",
+   "text": "Währung"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.gap|label",
+   "english": "Short of the target",
+   "text": "Fehlt zum Ziel"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.horizon|help",
+   "english": "How far the plan looks ahead.",
+   "text": "Wie weit der Plan vorausschaut."
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.horizon|label",
+   "english": "Years shown after the target",
+   "text": "Jahre nach dem Ziel"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.inflation|help",
+   "english": "Shows future years also in today's money.",
+   "text": "Zeigt künftige Jahre auch in heutigem Geld."
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.inflation|label",
+   "english": "Inflation a year (%)",
+   "text": "Teuerung pro Jahr (%)"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.name|label",
+   "english": "Name",
+   "text": "Name"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.note|label",
+   "english": "Note",
+   "text": "Notiz"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.owner|label",
+   "english": "Owner",
+   "text": "Inhaber"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.payout_from|label",
+   "english": "Paid out from (year)",
+   "text": "Auszahlung ab (Jahr)"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.payout|label",
+   "english": "Paid out a year",
+   "text": "Auszahlung pro Jahr"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.pension|label",
+   "english": "Pension fund account",
+   "text": "Pensionskassen-Konto"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.pillar3a|label",
+   "english": "Pillar 3a account",
+   "text": "Säule-3a-Konto"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.rate|label",
+   "english": "Return a year (%)",
+   "text": "Rendite pro Jahr (%)"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.securities|label",
+   "english": "Securities account",
+   "text": "Wertschriftenkonto"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.start_amount|label",
+   "english": "Balance at the start",
+   "text": "Stand zu Beginn"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.start_year|label",
+   "english": "From year",
+   "text": "Ab Jahr"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.target_amount|label",
+   "english": "Target",
+   "text": "Ziel"
+  },
+  {
+   "key": "sys.field|wealth.retirement_plan.target_year|label",
+   "english": "Target year",
+   "text": "Zieljahr"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.actual_by_hand|help",
+   "english": "Only for a plan without accounts: the balance at the year's end.",
+   "text": "Nur für einen Plan ohne Konten: der Stand am Jahresende."
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.actual_by_hand|label",
+   "english": "Actual balance (by hand)",
+   "text": "Effektiver Stand (von Hand)"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.actual|label",
+   "english": "Actual",
+   "text": "Effektiv"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.closing|label",
+   "english": "Projected",
+   "text": "Erwartet"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.contribution|help",
+   "english": "Empty: the plan's. Negative: taken out.",
+   "text": "Leer: die des Plans. Negativ: Bezug."
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.contribution|label",
+   "english": "Paid in (this year)",
+   "text": "Einzahlung (dieses Jahr)"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.currency|label",
+   "english": "Currency",
+   "text": "Währung"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.growth|label",
+   "english": "Return",
+   "text": "Rendite"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.note|label",
+   "english": "Note",
+   "text": "Notiz"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.opening|label",
+   "english": "Start of year",
+   "text": "Jahresbeginn"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.owner|label",
+   "english": "Owner",
+   "text": "Inhaber"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.paid|label",
+   "english": "Paid in",
+   "text": "Einzahlung"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.payout|label",
+   "english": "Paying out",
+   "text": "Auszahlung läuft"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.plan|label",
+   "english": "Plan",
+   "text": "Plan"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.rate|label",
+   "english": "Return (this year, %)",
+   "text": "Rendite (dieses Jahr, %)"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.real|label",
+   "english": "In today's money",
+   "text": "In heutigem Geld"
+  },
+  {
+   "key": "sys.field|wealth.retirement_year.year|label",
+   "english": "Year",
+   "text": "Jahr"
+  },
+  {
    "key": "sys.field|wealth.snapshot.assets|label",
    "english": "Assets",
    "text": "Vermögen"
@@ -958,6 +1158,51 @@
    "text": "Vermögenseinstellungen"
   },
   {
+   "key": "sys.form_view|wealth.retirement_plan|section:1",
+   "english": "Plan",
+   "text": "Plan"
+  },
+  {
+   "key": "sys.form_view|wealth.retirement_plan|section:2",
+   "english": "Each year",
+   "text": "Jedes Jahr"
+  },
+  {
+   "key": "sys.form_view|wealth.retirement_plan|section:3",
+   "english": "Target and payout",
+   "text": "Ziel und Auszahlung"
+  },
+  {
+   "key": "sys.form_view|wealth.retirement_plan|section:4",
+   "english": "Accounts",
+   "text": "Konten"
+  },
+  {
+   "key": "sys.form_view|wealth.retirement_plan|section:5",
+   "english": "Where it stands",
+   "text": "Wo es steht"
+  },
+  {
+   "key": "sys.form_view|wealth.retirement_plan|section:6",
+   "english": "Note",
+   "text": "Notiz"
+  },
+  {
+   "key": "sys.form_view|wealth.retirement_year|section:1",
+   "english": "Year",
+   "text": "Jahr"
+  },
+  {
+   "key": "sys.form_view|wealth.retirement_year|section:2",
+   "english": "This year's own figures",
+   "text": "Eigene Zahlen dieses Jahres"
+  },
+  {
+   "key": "sys.form_view|wealth.retirement_year|section:3",
+   "english": "Worked out",
+   "text": "Berechnet"
+  },
+  {
    "key": "sys.form_view|wealth.snapshot|section:1",
    "english": "Net worth snapshot",
    "text": "Stand des Nettovermögens"
@@ -998,6 +1243,11 @@
    "text": "Kurse lesen"
   },
   {
+   "key": "sys.job|wealth.retirement|label",
+   "english": "Work out retirement plans",
+   "text": "Vorsorgepläne berechnen"
+  },
+  {
    "key": "sys.job|wealth.snapshot|label",
    "english": "Record net worth",
    "text": "Nettovermögen festhalten"
@@ -1036,6 +1286,16 @@
    "key": "sys.list_view|wealth.profile|label",
    "english": "Wealth settings",
    "text": "Vermögenseinstellungen"
+  },
+  {
+   "key": "sys.list_view|wealth.retirement_plan|label",
+   "english": "Retirement plans",
+   "text": "Vorsorgepläne"
+  },
+  {
+   "key": "sys.list_view|wealth.retirement_year|label",
+   "english": "Plan years",
+   "text": "Planjahre"
   },
   {
    "key": "sys.list_view|wealth.snapshot|label",
@@ -1091,6 +1351,11 @@
    "key": "sys.module_route|wealth GET /widget/net_worth|description",
    "english": "Your net worth.",
    "text": "Ihr Nettovermögen."
+  },
+  {
+   "key": "sys.module_route|wealth GET /widget/retirement|description",
+   "english": "Your retirement plan, year by year.",
+   "text": "Ihr Vorsorgeplan, Jahr für Jahr."
   },
   {
    "key": "sys.module_route|wealth GET /widget/value_over_time|description",
@@ -1193,6 +1458,16 @@
    "text": "Vermögen"
   },
   {
+   "key": "sys.nav_item|wealth.retirement|label",
+   "english": "Retirement plans",
+   "text": "Vorsorgepläne"
+  },
+  {
+   "key": "sys.nav_item|wealth.retirement|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
    "key": "sys.nav_item|wealth.settings|label",
    "english": "My currency",
    "text": "Meine Währung"
@@ -1261,6 +1536,11 @@
    "key": "sys.schedule|wealth.prices|label",
    "english": "Prices, weekday evenings",
    "text": "Kurse, werktags abends"
+  },
+  {
+   "key": "sys.schedule|wealth.retirement|label",
+   "english": "Retirement plans, daily",
+   "text": "Vorsorgepläne, täglich"
   },
   {
    "key": "sys.schedule|wealth.snapshot|label",
@@ -1336,6 +1616,26 @@
    "key": "sys.table|wealth.profile|label_plural",
    "english": "Wealth settings",
    "text": "Vermögenseinstellungen"
+  },
+  {
+   "key": "sys.table|wealth.retirement_plan|label",
+   "english": "Retirement plan",
+   "text": "Vorsorgeplan"
+  },
+  {
+   "key": "sys.table|wealth.retirement_plan|label_plural",
+   "english": "Retirement plans",
+   "text": "Vorsorgepläne"
+  },
+  {
+   "key": "sys.table|wealth.retirement_year|label",
+   "english": "Plan year",
+   "text": "Planjahr"
+  },
+  {
+   "key": "sys.table|wealth.retirement_year|label_plural",
+   "english": "Plan years",
+   "text": "Planjahre"
   },
   {
    "key": "sys.table|wealth.snapshot|label",
@@ -1431,6 +1731,11 @@
    "key": "sys.widget|wealth.net_worth|title",
    "english": "Net worth",
    "text": "Nettovermögen"
+  },
+  {
+   "key": "sys.widget|wealth.retirement|title",
+   "english": "Retirement plan",
+   "text": "Vorsorgeplan"
   },
   {
    "key": "sys.widget|wealth.value_over_time|title",

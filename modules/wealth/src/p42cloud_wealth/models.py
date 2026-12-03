@@ -418,6 +418,85 @@ IMPORT = Table(
     belongs_to=("account",),
 )
 
+# A retirement plan (retirement.py): its defaults, accounts and target; years worked out.
+RETIREMENT_PLAN = Table(
+    "retirement_plan",
+    "Retirement plan",
+    {
+        "owner": Reference("Owner", "sys.person", required=True),
+        "name": String("Name", max_length=100, required=True),
+        "currency": Currency("Currency", required=True),
+        "start_year": Integer("From year", required=True),
+        "start_amount": Money("Balance at the start", currency_field="currency"),
+        "contribution": Money(
+            "Paid in a year", currency_field="currency", help="Goes in at the start of each year."
+        ),
+        "rate": Number("Return a year (%)", precision=6, scale=3),
+        "target_amount": Money("Target", currency_field="currency"),
+        "target_year": Integer("Target year"),
+        "payout_from": Integer("Paid out from (year)"),
+        "payout": Money("Paid out a year", currency_field="currency"),
+        "horizon": Integer(
+            "Years shown after the target", default=12, help="How far the plan looks ahead."
+        ),
+        "inflation": Number(
+            "Inflation a year (%)",
+            precision=6,
+            scale=3,
+            help="Shows future years also in today's money.",
+        ),
+        "pension": Reference("Pension fund account", "wealth.account", on_delete="clear"),
+        "pillar3a": Reference("Pillar 3a account", "wealth.account", on_delete="clear"),
+        "securities": Reference("Securities account", "wealth.account", on_delete="clear"),
+        "balance_now": Money("Balance this year", currency_field="currency", read_only=True),
+        "at_target": Money(
+            "Projected at the target year", currency_field="currency", read_only=True
+        ),
+        "gap": Money("Short of the target", currency_field="currency", read_only=True),
+        "note": Text("Note"),
+    },
+    label_plural="Retirement plans",
+    owner="owner",
+    display="name",
+)
+
+RETIREMENT_YEAR = Table(
+    "retirement_year",
+    "Plan year",
+    {
+        "owner": Reference("Owner", "sys.person", required=True),
+        "plan": Reference("Plan", "wealth.retirement_plan", required=True, on_delete="cascade"),
+        "year": Integer("Year", required=True),
+        # Entered for this year, instead of the plan's.
+        "contribution": Money(
+            "Paid in (this year)",
+            currency_field="currency",
+            help="Empty: the plan's. Negative: taken out.",
+        ),
+        "rate": Number("Return (this year, %)", precision=6, scale=3),
+        "actual_by_hand": Money(
+            "Actual balance (by hand)",
+            currency_field="currency",
+            help="Only for a plan without accounts: the balance at the year's end.",
+        ),
+        "note": Text("Note"),
+        # Worked out from the plan.
+        "currency": Currency("Currency", read_only=True),
+        "opening": Money("Start of year", currency_field="currency", read_only=True),
+        "paid": Money("Paid in", currency_field="currency", read_only=True),
+        "growth": Money("Return", currency_field="currency", read_only=True),
+        "closing": Money("Projected", currency_field="currency", read_only=True),
+        "actual": Money("Actual", currency_field="currency", read_only=True),
+        "real": Money("In today's money", currency_field="currency", read_only=True),
+        "payout": Boolean("Paying out", read_only=True, default=False),
+    },
+    label_plural="Plan years",
+    owner="owner",
+    display="year",
+    unique_together=(("plan", "year"),),
+    belongs_to=("plan",),
+)
+
 TABLES = (
     PROFILE,
     ACCOUNT,
@@ -429,4 +508,6 @@ TABLES = (
     VALUATION,
     SNAPSHOT,
     IMPORT,
+    RETIREMENT_PLAN,
+    RETIREMENT_YEAR,
 )

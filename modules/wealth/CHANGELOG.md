@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+- **Retirement plans**: a plan with its start, what's paid in a year and the return, a target
+  and year, payouts from a year on, and optionally inflation to show future years in today's
+  money. Each year gets a row, worked out from the plan: the contribution goes in at the start
+  of the year, then the return. A year can have its own contribution and return.
+- The actual balance of a year is what the plan's accounts (pension fund, pillar 3a,
+  securities) were worth at its end, or entered by hand on the year for a plan without
+  accounts; the next year starts from it. The plan shows this year's balance, what's projected
+  at the target year and what's short of the target. Worked out again daily.
+- **Retirement plan** on the dashboard: projected and actual balance year by year (your first
+  plan). Needs core 0.59.
+
 ## 0.2.1
 
 - **Imports from Parqet**: a new import for one account takes the content of a Parqet export
