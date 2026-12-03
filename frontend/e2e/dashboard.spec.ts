@@ -91,6 +91,29 @@ test('source widgets: a module’s route works out the figure and the points', a
   await expect(words.getByRole('rowheader', { name: 'French' })).toBeVisible();
 });
 
+test('a source chart can show a second series, also as a table', async ({ page }) => {
+  await page.route('**/api/v1/hello/widget/words', (route) =>
+    route.fulfill({
+      json: {
+        subtitle: 'Per year',
+        series: ['Planned', 'Actual'],
+        points: [
+          { label: '2025', value: 100, value2: 90 },
+          { label: '2026', value: 200, value2: null },
+        ],
+      },
+    }),
+  );
+  await page.goto('/dashboard/hello');
+  const words = page.locator('app-widget-card').filter({ hasText: 'Words per greeting' });
+  const legend = words.getByRole('list', { name: 'Series' });
+  await expect(legend).toContainText('Planned');
+  await expect(legend).toContainText('Actual');
+  await words.getByRole('button', { name: 'Show as a table' }).click();
+  await expect(words.getByRole('columnheader', { name: 'Actual' })).toBeVisible();
+  await expect(words.getByRole('row', { name: /2025.*100.*90/ })).toBeVisible();
+});
+
 test('a widget opens full screen, keeps its address and closes with Esc or Back', async ({
   page,
 }) => {

@@ -46,7 +46,9 @@ export class Chart {
   protected readonly max = computed(() =>
     Math.max(0, ...this.points().flatMap((p) => [p.value, p.value2 ?? 0])),
   );
-  protected readonly min = computed(() => Math.min(0, ...this.points().map((p) => p.value)));
+  protected readonly min = computed(() =>
+    Math.min(0, ...this.points().flatMap((p) => [p.value, p.value2 ?? 0])),
+  );
   protected readonly sum = computed(
     () => this.total() ?? this.points().reduce((n, p) => n + p.value, 0),
   );
@@ -135,6 +137,16 @@ export class Chart {
   protected readonly line = computed(() =>
     this.points()
       .map((p, i) => `${this.x(i)},${this.y(p.value)}`)
+      .join(' '),
+  );
+  /** The second series as a line: only where a point has a second value (an actual next to
+   * a plan stops at today). */
+  protected readonly line2 = computed(() =>
+    this.points()
+      .map((p, i) =>
+        p.value2 === null || p.value2 === undefined ? null : `${this.x(i)},${this.y(p.value2)}`,
+      )
+      .filter((p) => p !== null)
       .join(' '),
   );
   protected readonly area = computed(() => {
