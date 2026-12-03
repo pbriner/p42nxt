@@ -41,6 +41,18 @@ reads everything since the account was opened; a long history takes a few hours.
 Kraken becomes the account's valuation. **Kraken says** on the account tells you what was
 entered, and where the coins held differ from Kraken's balance.
 
+## History from Parqet
+
+To bring in an account's past transactions once:
+
+1. In Parqet, export the account's activities as CSV.
+2. **Imports from Parqet** → New: choose the account and paste the file's whole content.
+3. **Check**: the result lists what would be added, what's skipped (imported before, or
+   already entered by hand on that day with the same quantity and amount) and what's refused,
+   with the reason. Nothing is entered yet.
+4. **Import** enters what would be added. Each row comes in once, even if you import the same
+   file again.
+
 ## Monthly savings
 
 Open last month's buy and press **Repeat**: give the date and, if they changed, the amount and

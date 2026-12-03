@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+
+- **Imports from Parqet**: a new import for one account takes the content of a Parqet export
+  (pasted in). **Check** lists what would be added, skipped and refused, with the reason;
+  **Import** then enters it once. Rows imported before, or entered by hand already (the same
+  day, kind, quantity and amount), are skipped. Buys, sales, dividends, interest, transfers,
+  deposits, withdrawals, fees and taxes come in, in the currency Parqet gives; a new security
+  gets its kind from Parqet's asset type and name.
+
 ## 0.2.0
 
 - **A crypto account kept from Kraken**: make a connection of the type **Kraken account (read
