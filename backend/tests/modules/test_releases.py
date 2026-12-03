@@ -1,8 +1,10 @@
 """Releases: signatures, changelogs, the signed index, updates that fit, and the release check."""
 
 import base64
+import io
 import json
 import subprocess
+import zipfile
 from collections.abc import AsyncGenerator
 from importlib.metadata import version
 from pathlib import Path
@@ -40,6 +42,7 @@ def _release(index: dict[str, object], module: str, version: str, **extra: objec
         digest="0" * 64,
         signature="sig",
         migrations=tuple(extra.pop("migrations", ())),  # type: ignore[arg-type]
+        libraries=tuple(extra.pop("libraries", ())),  # type: ignore[arg-type]
     )
 
 
@@ -84,6 +87,44 @@ def test_updates_say_what_fits_and_what_it_needs() -> None:
         ("cmdb", "2.0.0", False, False),
     ]
     assert found[1].needs == "needs sys >=0.5"
+
+
+def _wheel(*needs: str) -> bytes:
+    """A package whose metadata names what it needs."""
+    found = io.BytesIO()
+    with zipfile.ZipFile(found, "w") as wheel:
+        lines = ["Metadata-Version: 2.4", "Name: p42cloud-demo", "Version: 1.0.0"]
+        wheel.writestr(
+            "p42cloud_demo-1.0.0.dist-info/METADATA",
+            "\n".join([*lines, *(f"Requires-Dist: {n}" for n in needs)]) + "\n",
+        )
+    return found.getvalue()
+
+
+def test_a_package_lists_the_libraries_it_needs_besides_the_platform() -> None:
+    data = _wheel("p42cloud>=0.59", "httpx>=0.27", "NumPy>=2", 'pywin32; sys_platform == "win32"')
+    assert releases.wheel_libraries(data) == ("httpx>=0.27", "numpy>=2")
+    assert releases.wheel_libraries(b"not a package") == ()
+    assert releases.has_library("packaging>=1")
+    assert not releases.has_library("packaging>=999")
+    assert not releases.has_library("a-library-nobody-has")
+
+
+def test_a_release_needing_a_library_the_installation_lacks_doesnt_fit() -> None:
+    index = releases.empty_index()
+    _release(index, "task", "1.1.0", libraries=("httpx>=0.27",))
+    _release(index, "task", "1.2.0", libraries=("httpx>=0.27", "numpy>=2"))
+    _release(index, "ipam", "0.1.0", libraries=("numpy>=2",))
+
+    def has(library: str) -> bool:
+        return library.startswith("httpx")
+
+    installed = {"sys": Version("0.2.0"), "task": Version("1.0.0")}
+    (update,) = releases.updates(index, installed, has=has)
+    assert (update.available, update.fits) == ("1.1.0", True)  # the newest that fits
+    (offer,) = releases.installable(index, installed, has=has)
+    assert not offer.fits
+    assert offer.needs == "needs the library numpy>=2, which this installation doesn't have"
 
 
 def test_an_installation_releases_behind_gets_the_newest_that_fits_with_every_note() -> None:

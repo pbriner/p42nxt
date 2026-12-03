@@ -8,15 +8,20 @@ trust only the public keys shipped with the platform: with none, nothing verifie
 
 import base64
 import hashlib
+import io
 import json
 import re
-from collections.abc import Mapping
+import zipfile
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as installed_version
 from typing import Any, cast
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import SpecifierSet
 from packaging.version import InvalidVersion, Version
 
@@ -128,6 +133,42 @@ def drop_mismatched(index: dict[str, Any]) -> dict[str, Any]:
     return index
 
 
+def wheel_libraries(data: bytes) -> tuple[str, ...]:
+    """The libraries a module's package says it needs (other than the platform), as
+    requirements: the installation must have them already, it adds none."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as wheel:
+            name = next(n for n in wheel.namelist() if n.endswith(".dist-info/METADATA"))
+            metadata = wheel.read(name).decode()
+    except zipfile.BadZipFile, StopIteration, KeyError:
+        return ()
+    found: set[str] = set()
+    for line in metadata.splitlines():
+        if not line.startswith("Requires-Dist:"):
+            continue
+        try:
+            needed = Requirement(line.removeprefix("Requires-Dist:").strip())
+        except InvalidRequirement:
+            continue
+        if needed.name.lower().startswith("p42cloud") or needed.marker is not None:
+            continue  # the platform itself, or only with an extra or on another system
+        found.add(f"{needed.name.lower()}{needed.specifier}")
+    return tuple(sorted(found))
+
+
+def has_library(requirement: str) -> bool:
+    """Whether this installation has the library, in a version the requirement accepts."""
+    try:
+        needed = Requirement(requirement)
+        have = installed_version(needed.name)
+    except InvalidRequirement, PackageNotFoundError:
+        return False
+    return needed.specifier.contains(have, prereleases=True)
+
+
+type Libraries = Callable[[str], bool]
+
+
 def add_release(  # noqa: PLR0913 - one release, described in full
     index: dict[str, Any],
     module: str,
@@ -139,6 +180,7 @@ def add_release(  # noqa: PLR0913 - one release, described in full
     digest: str,
     signature: str,
     migrations: tuple[str, ...] = (),
+    libraries: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """The index with this release added (a release already there is replaced). Refused when
     the release drops a data migration an earlier one had: an installation skipping that
@@ -155,6 +197,9 @@ def add_release(  # noqa: PLR0913 - one release, described in full
             "version": version,
             "depends_on": depends_on,
             "migrations": sorted(migrations, key=Version),
+            # What its package needs besides the platform: an installation without it can't
+            # run the release, so the update check says it doesn't fit.
+            "libraries": sorted(libraries),
             "kind": "security" if entry.security else "normal",
             "notes": entry.notes,
             "package": package,
@@ -210,6 +255,7 @@ def _blockers(
     module: str,
     installed: dict[str, Version],
     requires: Mapping[str, Mapping[str, str]],
+    has: Libraries = has_library,
 ) -> list[str]:
     """What stands in the way of this release: what it needs that isn't installed, and
     installed modules that don't accept its version (an old module on a new core)."""
@@ -223,6 +269,11 @@ def _blockers(
         f"a newer {other} ({other} accepts {module} {needs[module]})"
         for other, needs in sorted(requires.items())
         if other != module and module in needs and version not in SpecifierSet(needs[module])
+    ]
+    found += [
+        f"the library {library}, which this installation doesn't have"
+        for library in cast(list[str], index_entry.get("libraries") or [])
+        if not has(library)
     ]
     return found
 
@@ -241,6 +292,7 @@ def installable(
     installed: dict[str, Version],
     requires: Mapping[str, Mapping[str, str]] | None = None,
     removed: frozenset[str] = frozenset(),
+    has: Libraries = has_library,
 ) -> list[Update]:
     """The modules of the index not installed (nor removed: those come back by name): for each,
     its newest release that fits, else its newest, saying what it needs. The core isn't one."""
@@ -260,7 +312,7 @@ def installable(
         if not ordered:
             continue
         ordered.sort(key=lambda r: Version(r["version"]))
-        blocked = {r["version"]: _blockers(r, module, installed, requires) for r in ordered}
+        blocked = {r["version"]: _blockers(r, module, installed, requires, has) for r in ordered}
         fitting = [r for r in ordered if not blocked[r["version"]]]
         chosen = fitting[-1] if fitting else ordered[-1]
         missing = blocked[chosen["version"]]
@@ -282,6 +334,7 @@ def updates(
     index: dict[str, Any],
     installed: dict[str, Version],
     requires: Mapping[str, Mapping[str, str]] | None = None,
+    has: Libraries = has_library,
 ) -> list[Update]:
     """For every installed module, the newest release that fits what's installed (else the
     newest, saying what it needs), with the notes of every release on the way.
@@ -304,7 +357,7 @@ def updates(
         if not newer:
             continue
         newer.sort(key=lambda r: Version(r["version"]))
-        blocked = {r["version"]: _blockers(r, module, installed, requires) for r in newer}
+        blocked = {r["version"]: _blockers(r, module, installed, requires, has) for r in newer}
         fitting = [r for r in newer if not blocked[r["version"]]]
         chosen = fitting[-1] if fitting else newer[-1]
         passed = [r for r in newer if Version(r["version"]) <= Version(chosen["version"])]

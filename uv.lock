@@ -582,7 +582,7 @@ wheels = [
 
 [[package]]
 name = "p42cloud"
-version = "0.59.0"
+version = "0.60.0"
 source = { editable = "backend" }
 dependencies = [
     { name = "argon2-cffi" },

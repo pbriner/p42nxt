@@ -2,6 +2,13 @@
 
 The core (`sys`): the engine and the platform's own features.
 
+## 0.60.0
+
+- **"Doesn't fit" before installing a module that needs a library this installation hasn't
+  got**: the registry lists the libraries each module release needs (read from its package
+  when published), and available updates and modules not installed yet say "needs the library
+  …, which this installation doesn't have" instead of failing during the install.
+
 ## 0.59.0
 
 - **A second series in a module's charts**: a source widget's column or line chart can show two
