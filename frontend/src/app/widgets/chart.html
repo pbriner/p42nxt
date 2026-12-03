@@ -102,6 +102,9 @@
       @if (hover() !== null) {
         <div class="tip" role="status">
           {{ points()[hover()!]?.label }}: {{ format(points()[hover()!]?.value ?? 0) }}
+          @if (series() && points()[hover()!]?.value2 !== null && points()[hover()!]?.value2 !== undefined) {
+            · {{ format(points()[hover()!]!.value2!) }}
+          }
         </div>
       }
     </div>
@@ -129,6 +132,16 @@
           stroke-width="2"
           vector-effect="non-scaling-stroke"
         />
+        @if (series() && line2()) {
+          <polyline
+            class="second"
+            [attr.points]="line2()"
+            fill="none"
+            stroke="var(--chart-2)"
+            stroke-width="2"
+            vector-effect="non-scaling-stroke"
+          />
+        }
         @if (hover() !== null) {
           <line
             class="cross"
@@ -152,6 +165,9 @@
         ></span>
         <div class="tip" role="status">
           {{ points()[hover()!]?.label }}: {{ format(points()[hover()!]?.value ?? 0) }}
+          @if (series() && points()[hover()!]?.value2 !== null && points()[hover()!]?.value2 !== undefined) {
+            · {{ format(points()[hover()!]!.value2!) }}
+          }
         </div>
       }
     </div>

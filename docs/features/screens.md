@@ -230,7 +230,10 @@ only what the caller may read. A figure's route answers
 "link": "/list/hello.greeting"}` (`text` instead of `value` for a word, `tone` `good` or `bad`
 for the detail, `link` a page of the app); a chart's
 `{"subtitle": "…", "points": [{"key": "de", "label": "German", "value": 3.5}]}`. A chart of one
-series is drawn in the widget's accent; a donut gives each slice its colour.
+series is drawn in the widget's accent; a donut gives each slice its colour. A column or line
+chart can show a second series (planned against actual): the answer names both,
+`"series": ["Planned", "Actual"]`, and a point carries its second value as `value2` (empty where
+there's none: a line then stops there).
 
 A source widget can be about one record the person picks:
 `Widget(..., source="/widget/profit", param=("plan", "dca.plan"))`. The dashboard offers that

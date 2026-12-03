@@ -42,7 +42,9 @@ interface SourceAnswer {
   tone?: 'good' | 'bad' | null;
   subtitle?: string;
   link?: string;
-  points?: { key?: unknown; label: string; value: number }[];
+  points?: { key?: unknown; label: string; value: number; value2?: number | null }[];
+  /** A chart of two series: their names; each point's second value is `value2`. */
+  series?: [string, string];
   nodes?: GraphNode[];
   edges?: GraphEdge[];
 }
@@ -241,11 +243,16 @@ export class WidgetCard {
         key: p.key ?? p.label,
         label: p.label,
         value: Number(p.value ?? 0),
+        value2:
+          !donut && data.series && p.value2 !== null && p.value2 !== undefined
+            ? Number(p.value2)
+            : null,
         // One series in the widget's accent; a donut's slices each their own colour.
         color: donut ? `var(--chart-${(i % 8) + 1})` : this.accent(),
         link: false,
       })),
     );
+    this.series.set(!donut && data.series?.length === 2 ? data.series : null);
     this.value.set(null);
   }
 

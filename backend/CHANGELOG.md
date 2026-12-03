@@ -2,6 +2,12 @@
 
 The core (`sys`): the engine and the platform's own features.
 
+## 0.59.0
+
+- **A second series in a module's charts**: a source widget's column or line chart can show two
+  series (planned against actual). Its route answers `"series": [first, second]` and each
+  point's second value as `value2`; a point without one leaves the second line out there.
+
 ## 0.58.0
 
 - **Sharing groups**: under My work → **My sharing groups**, anyone makes groups of people they

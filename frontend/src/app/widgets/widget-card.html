@@ -116,7 +116,12 @@
               <thead>
                 <tr>
                   <th scope="col">{{ subtitle() }}</th>
-                  <th scope="col">{{ i18n.t('widget.value') }}</th>
+                  @if (series(); as names) {
+                    <th scope="col">{{ names[0] }}</th>
+                    <th scope="col">{{ names[1] }}</th>
+                  } @else {
+                    <th scope="col">{{ i18n.t('widget.value') }}</th>
+                  }
                 </tr>
               </thead>
               <tbody>
@@ -124,6 +129,9 @@
                   <tr>
                     <th scope="row">{{ p.label }}</th>
                     <td>{{ format(p.value) }}</td>
+                    @if (series()) {
+                      <td>{{ p.value2 === null || p.value2 === undefined ? '' : format(p.value2) }}</td>
+                    }
                   </tr>
                 }
               </tbody>
