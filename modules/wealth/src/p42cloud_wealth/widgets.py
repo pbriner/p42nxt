@@ -46,6 +46,10 @@ def _by_statement(accounts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+# Only the person's own: records shared with them aren't their wealth.
+MINE = {"field": "owner", "op": "eq", "value": "@me"}
+
+
 def _open_on(today: date) -> dict[str, Any]:
     return {
         "or": [
@@ -56,7 +60,7 @@ def _open_on(today: date) -> dict[str, Any]:
 
 
 def _invested_in(today: date) -> dict[str, Any]:
-    return {"and": [{"field": "invested", "op": "gt", "value": 0}, _open_on(today)]}
+    return {"and": [MINE, {"field": "invested", "op": "gt", "value": 0}, _open_on(today)]}
 
 
 def _accounts_link(where: dict[str, Any]) -> str:
@@ -72,8 +76,12 @@ async def view(request: RouteRequest) -> View:
         request.person,
         today,
         await currency_of(client, request.person),
-        await every(client, "wealth.position", where={"field": "quantity", "op": "gt", "value": 0}),
-        _by_statement(await every(client, "wealth.account")),
+        await every(
+            client,
+            "wealth.position",
+            where={"and": [MINE, {"field": "quantity", "op": "gt", "value": 0}]},
+        ),
+        _by_statement(await every(client, "wealth.account", where=MINE)),
         await every(client, "wealth.account", where=_invested_in(today)),
     )
 
@@ -111,7 +119,9 @@ async def _net_worth(v: View) -> dict[str, Any]:
     detail = f"Assets {worth.assets:,.2f} · debts {worth.liabilities:,.2f}"
     if worth.missing:
         detail += f" · no value yet: {', '.join(worth.missing[:3])}"
-    counted = {"and": [{"field": "in_net_worth", "op": "eq", "value": True}, _open_on(v.today)]}
+    counted = {
+        "and": [MINE, {"field": "in_net_worth", "op": "eq", "value": True}, _open_on(v.today)]
+    }
     return {
         "value": float(round(worth.net, 2)),
         "unit": worth.currency,
@@ -154,7 +164,7 @@ async def _gain(v: View) -> dict[str, Any]:
 
 
 async def _income(v: View) -> dict[str, Any]:
-    every_position = await every(v.client, "wealth.position")
+    every_position = await every(v.client, "wealth.position", where=MINE)
     income = sum((number(p["income"]) for p in every_position), ZERO)
     realised = sum((number(p["realised"]) for p in every_position), ZERO)
     return {
@@ -191,12 +201,14 @@ def _month_ends(start: date, today: date) -> list[date]:
 async def _history(v: View) -> list[tuple[date, Decimal, Decimal]]:
     """Each month's end: what the holdings were worth and what they cost."""
     transactions = await every(
-        v.client, "wealth.transaction", where={"field": "position", "op": "not_empty"}
+        v.client,
+        "wealth.transaction",
+        where={"and": [MINE, {"field": "position", "op": "not_empty"}]},
     )
     by_position: dict[str, list[dict[str, Any]]] = {}
     for tx in transactions:
         by_position.setdefault(str(tx["position"]), []).append(tx)
-    positions = {str(p["sys_id"]): p for p in await every(v.client, "wealth.position")}
+    positions = {str(p["sys_id"]): p for p in await every(v.client, "wealth.position", where=MINE)}
     prices: dict[str, tuple[list[str], list[dict[str, Any]]]] = {}
     for position in positions.values():
         key = str(position["instrument"])

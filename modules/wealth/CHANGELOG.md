@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.7
+
+- **Sharing an account shares what belongs to it**: whoever you share an account with (a person
+  or one of your sharing groups) also sees its transactions, positions and valuations; a debt's
+  valuations come with the debt. Needs core 0.58.
+- Shared wealth records are for reading: only their owner changes them.
+- Your figures, charts and their **Show all** lists count only your own records, never accounts
+  shared with you.
+
 ## 0.1.6
 
 - **Show all** on Net worth, Holdings, Invested and Gain opens the accounts the figure adds up,

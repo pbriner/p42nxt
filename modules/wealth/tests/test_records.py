@@ -625,3 +625,65 @@ async def test_positions_left_without_transactions_are_dropped(
     async with as_person(sam) as client:
         left = [str(p["sys_id"]) for p in (await client.list("wealth.position"))["records"]]
     assert left == [str(kept["position"])]
+
+
+async def test_a_shared_account_comes_with_its_records_for_reading(
+    as_system: Acting, as_person: Acting, call_route: CallRoute
+) -> None:
+    sam, kim = await saver(as_system), await saver(as_system, "Kim")
+    depot = await account(as_person, sam, name="Shared depot")
+    etf = await instrument(as_person, sam)
+    buy = await transaction(
+        as_person,
+        sam,
+        account=depot["sys_id"],
+        kind="buy",
+        date="2026-01-05",
+        instrument=etf["sys_id"],
+        quantity="2",
+        amount="200",
+    )
+    async with as_system() as client:
+        tables = await client.list(
+            "sys.table",
+            where={
+                "and": [
+                    {"field": "schema", "op": "eq", "value": "wealth"},
+                    {"field": "name", "op": "eq", "value": "account"},
+                ]
+            },
+        )
+    async with as_person(sam) as client:
+        family = await client.create("sys.share_group", {"name": "Family"})
+        await client.create("sys.share_member", {"group": family["sys_id"], "person": kim})
+        await client.create(
+            "sys.share",
+            {
+                "table": tables["records"][0]["sys_id"],
+                "record": depot["sys_id"],
+                "group": family["sys_id"],
+                "edit": True,
+            },
+        )
+        await client.create(
+            "wealth.valuation", {"account": depot["sys_id"], "date": "2026-11-01", "value": "1"}
+        )
+    async with as_person(kim) as client:
+        seen = {
+            t: {r["sys_id"] for r in (await client.list(t))["records"]}
+            for t in ("wealth.account", "wealth.transaction", "wealth.position", "wealth.valuation")
+        }
+        found = await client.get("wealth.transaction", buy["sys_id"])
+        with pytest.raises(Problem) as refused:  # for reading, even with "may change it"
+            await client.update(
+                "wealth.transaction", buy["sys_id"], {"note": "Mine now"}, found["_etag"]
+            )
+    assert depot["sys_id"] in seen["wealth.account"]
+    assert buy["sys_id"] in seen["wealth.transaction"]
+    assert buy["position"] in seen["wealth.position"]
+    assert len(seen["wealth.valuation"]) == 1
+    assert refused.value.status == 403
+    # Kim's wealth is Kim's own: Sam's shared account isn't in it.
+    for name in ("net_worth", "holdings_value", "invested"):
+        figure = await call_route(kim, "GET", f"/wealth/widget/{name}")
+        assert figure["value"] == 0, name

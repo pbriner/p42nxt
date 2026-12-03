@@ -1,18 +1,19 @@
 # Wealth (`wealth`)
 
-Version: 0.1.6 · Last updated: 2026-12-01
+Version: 0.1.7 · Last updated: 2026-12-02
 
 ## Purpose
 
 What a person owns and owes: accounts of every kind, debts, the investments in them (positions
 at weighted average cost, from transactions), values for what has no price, prices read daily,
-and net worth with a snapshot per month. Everything is personal.
+and net worth with a snapshot per month. Everything is personal; an account can be shared
+for reading, with its transactions, positions and valuations.
 
 ## Depends on
 
 | Module | Versions | What for |
 |---|---|---|
-| `sys` | `>=0.57,<1` | Always; personal tables, money and currencies, exchange rates, connections, jobs, widgets |
+| `sys` | `>=0.58,<1` | Always; personal tables, money and currencies, exchange rates, connections, jobs, widgets |
 
 Core dependency: no
 
@@ -34,7 +35,7 @@ Core dependency: no
 
 | Role | Can | Record conditions / personal data |
 |---|---|---|
-| `wealth.user` (Wealth) | Keep their own accounts, debts, transactions and valuations; add instruments and prices, and delete the instruments they added; read their positions and snapshots, and delete their snapshots | Everything but instruments and prices is personal: only the owner sees it, administrators included |
+| `wealth.user` (Wealth) | Keep their own accounts, debts, transactions and valuations; add instruments and prices, and delete the instruments they added; read their positions and snapshots, and delete their snapshots | Everything but instruments and prices is personal: only the owner sees it, administrators included. Shared accounts and debts bring their transactions, positions and valuations, for reading only; figures and charts count only one's own |
 | `wealth.keeper` (Wealth bookkeeping) | Write prices, positions and snapshots | Only the module's service account (its jobs) |
 
 ## Views, navigation and dashboards

@@ -3,7 +3,7 @@
 Keep track of what you own and owe: bank accounts, your securities account, pension fund,
 pillar 3a, crypto, your house, and your mortgage. Wealth shows what your investments are worth,
 what they cost, and your net worth, month by month. Nobody else sees your records,
-administrators included.
+administrators included, unless you share them.
 
 ## First steps
 
@@ -16,6 +16,14 @@ administrators included.
    with it.
 4. **Transactions** → New transaction: the account, the kind (buy, sell, dividend …), the date,
    the instrument, the quantity and the amount (or the price), and the fee.
+
+## Sharing an account
+
+Open the account and add a share in its **Shares** list: a person, or one of your sharing
+groups (My work → **My sharing groups**, for example "Family" or "Tax adviser"). They see the
+account with its transactions, positions and valuations, for reading. A debt shares its
+valuations the same way. Only you change your records, and your figures and charts count only
+your own accounts, not ones shared with you.
 
 ## Monthly savings
 
