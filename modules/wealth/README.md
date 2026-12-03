@@ -1,6 +1,6 @@
 # Wealth (`wealth`)
 
-Version: 0.2.0 · Last updated: 2026-12-03
+Version: 0.2.1 · Last updated: 2026-12-03
 
 ## Purpose
 
@@ -29,6 +29,7 @@ Core dependency: no
 | `wealth.transaction` | A movement on an account | account, kind (buy, sell, dividend, interest, reward, deposit, withdrawal, fee, tax, transfer in, transfer out), date, instrument, quantity, price, amount, fee, tax, currency, rate; in my currency; position | Personal; quantity times price gives the amount (or the price); the rate of the day unless given |
 | `wealth.position` | What an account holds of an instrument | quantity, average cost, invested, realised gain, income, last price, value, gain, gain % | Personal; made by the first transaction, deleted with the last one (and restored with it); every save works it out from its transactions and the newest price |
 | `wealth.valuation` | A value on a day | account or debt, date, value, currency, origin (by hand, statement) | Personal; the newest counts |
+| `wealth.import` | A Parqet export for one account | account, CSV, state (new, checked, imported), added, skipped, refused, result | Personal; checked, then imported once; rows imported before or entered by hand are skipped |
 | `wealth.snapshot` | Net worth at a month's end | month, currency, assets, debts, net worth, by account kind | Personal; written by the daily job; a month once written isn't changed, but its owner may delete it and the next run works it out again |
 
 ## Roles and access
@@ -41,7 +42,7 @@ Core dependency: no
 ## Views, navigation and dashboards
 
 Finance → Wealth: Dashboard (`/dashboard/wealth`), Accounts, Transactions, Positions, Debts,
-Valuations, Instruments, Prices, Net worth by month, My currency, New transaction. Account forms
+Valuations, Instruments, Prices, Net worth by month, My currency, Imports from Parqet, New transaction. Account forms
 list their positions, transactions and valuations; a position its transactions.
 
 Dashboard widgets: net worth, holdings, invested, gain / loss, income (figures); assets by kind
@@ -49,6 +50,8 @@ Dashboard widgets: net worth, holdings, invested, gain / loss, income (figures);
 (list).
 
 **Repeat** on a transaction enters it again on another day, with that day's amount and quantity.
+**Check** and **Import** on an import from Parqet: a dry run listing what would be added,
+skipped and refused, then the import.
 
 ## Workflows, approvals and jobs
 

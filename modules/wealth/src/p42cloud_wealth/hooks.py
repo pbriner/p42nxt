@@ -170,6 +170,22 @@ async def _check_kraken(client: Client, connection: Any) -> None:
         raise invalid("kraken", "A connection of the type Kraken account (read only).")
 
 
+async def _check_import(change: Change) -> None:
+    """An import is its maker's; what it found is written by its actions only, and an
+    imported one stays as it is."""
+    current = await _current_of(change, "wealth.import")
+    _owner(change, current)
+    if change.operation == "create":
+        await Client.of(change).get("wealth.account", str(change.values.get("account")))
+        for field in ("state", "added", "skipped", "refused", "result"):
+            change.values.pop(field, None)
+        return
+    if change.operation == "write" and {"csv", "account"} & change.values.keys():
+        if current.get("state") == "imported":
+            raise invalid("csv", "This import is done; make a new one for another file.")
+        change.values["state"] = "new"  # check it again
+
+
 async def _converted(
     client: Client, amount: Decimal, source: str, target: str, on: date | None
 ) -> Decimal:
@@ -329,8 +345,13 @@ async def _check_transaction(change: Change) -> None:
     owner = _owner(change, current)
     values = change.values
     if change.operation == "create" and not by_keeper(change):
-        values["origin"] = "manual"
-        values.pop("outside_id", None)
+        # A person's Parqet import keeps where its rows came from (their own records).
+        imported = values.get("origin") == "parqet" and str(
+            values.get("outside_id") or ""
+        ).startswith("parqet:")
+        if not imported:
+            values["origin"] = "manual"
+            values.pop("outside_id", None)
     if change.operation == "write":
         _stays_in_its_position(values, current)
     merged = current | values
@@ -533,9 +554,11 @@ HOOKS = (
             "wealth.valuation",
             "wealth.transaction",
             "wealth.position",
+            "wealth.import",
         )
     ),
     TableHook("wealth.profile", before=_check_profile),
+    TableHook("wealth.import", before=_check_import),
     TableHook("wealth.account", before=_check_account),
     TableHook("wealth.liability", before=_check_liability),
     TableHook("wealth.valuation", before=_check_valuation, after=_after_valuation),

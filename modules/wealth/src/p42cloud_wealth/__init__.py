@@ -33,7 +33,7 @@ from p42cloud.sdk import (
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from p42cloud_wealth import ledger, networth, prices
+from p42cloud_wealth import ledger, networth, parqet, prices
 from p42cloud_wealth.hooks import HOOKS, invalid
 from p42cloud_wealth.models import TABLES
 from p42cloud_wealth.widgets import ROUTES, WIDGETS
@@ -55,6 +55,7 @@ USER = Role(
         # Gone with its last transaction, back with a restored one (the hook checks it).
         Grant("wealth.position", ("read", "create", "write", "delete", "restore")),
         Grant("wealth.valuation", ALL),
+        Grant("wealth.import", ALL),
         # Deleting a month has the job work it out again from today's records (no restore: the
         # month is made anew).
         Grant("wealth.snapshot", ("read", "delete")),
@@ -180,6 +181,26 @@ module = Module(
             ),
             handler=_repeat,
         ),
+        UIAction(
+            "check_import",
+            "wealth.import",
+            "Check",
+            places=("form_button",),
+            icon="fact_check",
+            operation="write",
+            condition={"field": "state", "op": "ne", "value": "imported"},
+            handler=parqet.check,
+        ),
+        UIAction(
+            "run_import",
+            "wealth.import",
+            "Import",
+            places=("form_button",),
+            icon="upload",
+            operation="write",
+            condition={"field": "state", "op": "eq", "value": "checked"},
+            handler=parqet.run_import,
+        ),
     ),
     jobs=(
         Job("prices", "Read prices", prices.run, timeout=600, retries=1),
@@ -259,8 +280,21 @@ module = Module(
             searchable=False,
         ),
         ListView("wealth.profile", ("currency",), searchable=False),
+        ListView(
+            "wealth.import",
+            ("created", "account", "state", "added", "skipped", "refused"),
+            sort=("-created",),
+            searchable=False,
+        ),
     ),
     forms=(
+        FormView(
+            "wealth.import",
+            (
+                FormSection("Import", ("account", "csv")),
+                FormSection("Result", ("state", "added", "skipped", "refused", "result")),
+            ),
+        ),
         FormView(
             "wealth.account",
             (
@@ -397,6 +431,13 @@ module = Module(
                 Item("prices", "Prices", "wealth.price", icon="timeline"),
                 Item("snapshots", "Net worth by month", "wealth.snapshot", icon="insights"),
                 Item("settings", "My currency", "wealth.profile", icon="settings"),
+                Item(
+                    "imports",
+                    "Imports from Parqet",
+                    "wealth.import",
+                    icon="upload_file",
+                    keywords=("parqet", "csv", "history"),
+                ),
                 Item(
                     "new_transaction",
                     "New transaction",

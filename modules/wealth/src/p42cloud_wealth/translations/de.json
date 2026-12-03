@@ -188,6 +188,66 @@
    "text": "Bezüge"
   },
   {
+   "key": "sys.field|wealth.import.account|label",
+   "english": "Account",
+   "text": "Konto"
+  },
+  {
+   "key": "sys.field|wealth.import.added|label",
+   "english": "Added",
+   "text": "Hinzugefügt"
+  },
+  {
+   "key": "sys.field|wealth.import.csv|help",
+   "english": "Open Parqet's export and paste its whole content here.",
+   "text": "Öffnen Sie den Export aus Parqet und fügen Sie seinen ganzen Inhalt hier ein."
+  },
+  {
+   "key": "sys.field|wealth.import.csv|label",
+   "english": "Parqet CSV",
+   "text": "Parqet-CSV"
+  },
+  {
+   "key": "sys.field|wealth.import.owner|label",
+   "english": "Owner",
+   "text": "Inhaber"
+  },
+  {
+   "key": "sys.field|wealth.import.refused|label",
+   "english": "Refused",
+   "text": "Abgelehnt"
+  },
+  {
+   "key": "sys.field|wealth.import.result|label",
+   "english": "Result",
+   "text": "Ergebnis"
+  },
+  {
+   "key": "sys.field|wealth.import.skipped|label",
+   "english": "Skipped",
+   "text": "Übersprungen"
+  },
+  {
+   "key": "sys.field|wealth.import.state|choice:checked",
+   "english": "Checked",
+   "text": "Geprüft"
+  },
+  {
+   "key": "sys.field|wealth.import.state|choice:imported",
+   "english": "Imported",
+   "text": "Importiert"
+  },
+  {
+   "key": "sys.field|wealth.import.state|choice:new",
+   "english": "New",
+   "text": "Neu"
+  },
+  {
+   "key": "sys.field|wealth.import.state|label",
+   "english": "State",
+   "text": "Status"
+  },
+  {
    "key": "sys.field|wealth.instrument.currency|label",
    "english": "Priced in",
    "text": "Kurs in"
@@ -828,6 +888,16 @@
    "text": "Notiz"
   },
   {
+   "key": "sys.form_view|wealth.import|section:1",
+   "english": "Import",
+   "text": "Import"
+  },
+  {
+   "key": "sys.form_view|wealth.import|section:2",
+   "english": "Result",
+   "text": "Ergebnis"
+  },
+  {
    "key": "sys.form_view|wealth.instrument|section:1",
    "english": "Instrument",
    "text": "Anlage"
@@ -936,6 +1006,11 @@
    "key": "sys.list_view|wealth.account|label",
    "english": "Accounts",
    "text": "Konten"
+  },
+  {
+   "key": "sys.list_view|wealth.import|label",
+   "english": "Imports",
+   "text": "Importe"
   },
   {
    "key": "sys.list_view|wealth.instrument|label",
@@ -1068,6 +1143,16 @@
    "text": "Vermögen"
   },
   {
+   "key": "sys.nav_item|wealth.imports|label",
+   "english": "Imports from Parqet",
+   "text": "Importe aus Parqet"
+  },
+  {
+   "key": "sys.nav_item|wealth.imports|section",
+   "english": "Wealth",
+   "text": "Vermögen"
+  },
+  {
    "key": "sys.nav_item|wealth.instruments|label",
    "english": "Instruments",
    "text": "Anlagen"
@@ -1193,6 +1278,16 @@
    "text": "Konten"
   },
   {
+   "key": "sys.table|wealth.import|label",
+   "english": "Import",
+   "text": "Import"
+  },
+  {
+   "key": "sys.table|wealth.import|label_plural",
+   "english": "Imports",
+   "text": "Importe"
+  },
+  {
    "key": "sys.table|wealth.instrument|label",
    "english": "Instrument",
    "text": "Anlage"
@@ -1273,9 +1368,19 @@
    "text": "Bewertungen"
   },
   {
+   "key": "sys.ui_action|wealth.check_import|label",
+   "english": "Check",
+   "text": "Prüfen"
+  },
+  {
    "key": "sys.ui_action|wealth.repeat|label",
    "english": "Repeat",
    "text": "Wiederholen"
+  },
+  {
+   "key": "sys.ui_action|wealth.run_import|label",
+   "english": "Import",
+   "text": "Importieren"
   },
   {
    "key": "sys.widget|wealth.by_kind|title",

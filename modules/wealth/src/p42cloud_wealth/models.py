@@ -14,6 +14,7 @@ from p42cloud.sdk import (
     Date,
     DateTime,
     Formula,
+    Integer,
     Json,
     Money,
     Reference,
@@ -387,6 +388,36 @@ SNAPSHOT = Table(
     unique_together=(("owner", "month"),),
 )
 
+# A Parqet export for one account, checked and then imported once (parqet.py).
+IMPORT = Table(
+    "import",
+    "Import",
+    {
+        "owner": Reference("Owner", "sys.person", required=True),
+        "account": Reference("Account", "wealth.account", required=True),
+        "csv": Text(
+            "Parqet CSV",
+            required=True,
+            help="Open Parqet's export and paste its whole content here.",
+        ),
+        "state": Choice(
+            "State",
+            {"new": "New", "checked": "Checked", "imported": "Imported"},
+            required=True,
+            default="new",
+            read_only=True,
+        ),
+        "added": Integer("Added", read_only=True),
+        "skipped": Integer("Skipped", read_only=True),
+        "refused": Integer("Refused", read_only=True),
+        "result": Text("Result", read_only=True),
+    },
+    label_plural="Imports",
+    owner="owner",
+    display="account",
+    belongs_to=("account",),
+)
+
 TABLES = (
     PROFILE,
     ACCOUNT,
@@ -397,4 +428,5 @@ TABLES = (
     TRANSACTION,
     VALUATION,
     SNAPSHOT,
+    IMPORT,
 )
