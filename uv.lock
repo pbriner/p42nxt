@@ -881,7 +881,7 @@ dev = [
 
 [[package]]
 name = "p42cloud-wealth"
-version = "0.1.7"
+version = "0.2.0"
 source = { editable = "modules/wealth" }
 dependencies = [
     { name = "p42cloud" },

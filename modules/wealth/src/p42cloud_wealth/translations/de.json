@@ -8,6 +8,11 @@
    "text": "Kraken-Kurse"
   },
   {
+   "key": "sys.connection_type|wealth.kraken|label",
+   "english": "Kraken account (read only)",
+   "text": "Kraken-Konto (nur lesen)"
+  },
+  {
    "key": "sys.connection_type|wealth.yahoo|label",
    "english": "Yahoo prices",
    "text": "Yahoo-Kurse"
@@ -103,6 +108,16 @@
    "text": "Art"
   },
   {
+   "key": "sys.field|wealth.account.kraken|help",
+   "english": "Your read-only Kraken key: the account's transactions come from its ledger.",
+   "text": "Ihr Kraken-Schlüssel nur zum Lesen: die Buchungen des Kontos kommen aus dem Kraken-Journal."
+  },
+  {
+   "key": "sys.field|wealth.account.kraken|label",
+   "english": "Kraken connection",
+   "text": "Kraken-Verbindung"
+  },
+  {
    "key": "sys.field|wealth.account.name|label",
    "english": "Name",
    "text": "Name"
@@ -146,6 +161,21 @@
    "key": "sys.field|wealth.account.reporting_currency|label",
    "english": "My currency",
    "text": "Meine Währung"
+  },
+  {
+   "key": "sys.field|wealth.account.sync_note|label",
+   "english": "Kraken says",
+   "text": "Kraken meldet"
+  },
+  {
+   "key": "sys.field|wealth.account.synced_until|label",
+   "english": "Read until",
+   "text": "Gelesen bis"
+  },
+  {
+   "key": "sys.field|wealth.account.synced|label",
+   "english": "Last read from Kraken",
+   "text": "Zuletzt von Kraken gelesen"
   },
   {
    "key": "sys.field|wealth.account.value|label",
@@ -738,6 +768,11 @@
    "text": "Notiz"
   },
   {
+   "key": "sys.field|wealth.valuation.origin|choice:kraken",
+   "english": "Kraken",
+   "text": "Kraken"
+  },
+  {
    "key": "sys.field|wealth.valuation.origin|choice:manual",
    "english": "By hand",
    "text": "Von Hand"
@@ -784,6 +819,11 @@
   },
   {
    "key": "sys.form_view|wealth.account|section:5",
+   "english": "Kraken",
+   "text": "Kraken"
+  },
+  {
+   "key": "sys.form_view|wealth.account|section:6",
    "english": "Note",
    "text": "Notiz"
   },
@@ -876,6 +916,11 @@
    "key": "sys.form_view|wealth.valuation|section:1",
    "english": "Valuation",
    "text": "Bewertung"
+  },
+  {
+   "key": "sys.job|wealth.kraken|label",
+   "english": "Read Kraken ledgers",
+   "text": "Kraken-Journale lesen"
   },
   {
    "key": "sys.job|wealth.prices|label",
@@ -1121,6 +1166,11 @@
    "key": "sys.role|wealth.user|label",
    "english": "Wealth",
    "text": "Vermögen"
+  },
+  {
+   "key": "sys.schedule|wealth.kraken|label",
+   "english": "Kraken ledgers, hourly",
+   "text": "Kraken-Journale, stündlich"
   },
   {
    "key": "sys.schedule|wealth.prices|label",
