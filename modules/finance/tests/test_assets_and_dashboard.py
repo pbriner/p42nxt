@@ -32,7 +32,12 @@ async def _setup(client: Client) -> dict[str, Any]:
             "costing.center", {"code": _code("F"), "name": "Flat", "parent": made["house"]}
         )
     )["sys_id"]
-    for name, values in (("repairs", {}), ("depreciation", {}), ("rent", {"kind": "income"})):
+    for name, values in (
+        ("repairs", {}),
+        ("depreciation", {}),
+        ("rent", {"kind": "income"}),
+        ("repayment", {"kind": "transfer"}),
+    ):
         made[name] = (
             await client.create(
                 "costing.cost_type", {"code": _code(name[:3]), "name": name.title()} | values
@@ -135,7 +140,11 @@ async def test_the_dashboard_shows_results_per_profit_center(
     year = date.today().year
     async with as_system() as client:
         made = await _setup(client)
-        for text, cost_type, amount in (("Rent", "rent", "1950"), ("Repair", "repairs", "450")):
+        for text, cost_type, amount in (
+            ("Rent", "rent", "1950"),
+            ("Repair", "repairs", "450"),
+            ("Mortgage paid off", "repayment", "10000"),  # a transfer: neither cost nor income
+        ):
             await client.create(
                 "finance.booking",
                 {
@@ -158,6 +167,10 @@ async def test_the_dashboard_shows_results_per_profit_center(
             "sys.membership", {"group": group["sys_id"], "person": person["sys_id"]}
         )
         house = await client.get("costing.center", made["house"])
+        paid_off = await client.list(
+            "finance.booking", where={"field": "cost_type", "op": "eq", "value": made["repayment"]}
+        )
+    assert paid_off["records"][0]["kind"] == "transfer"
     shown = await call_route(person["sys_id"], "GET", "/finance/widget/results")
     mine = [p for p in shown["points"] if p["key"] == made["house"]]
     assert mine == [{"key": made["house"], "label": house["name"], "value": 1500.0}]

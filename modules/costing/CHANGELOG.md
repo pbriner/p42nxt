@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+
+- **Transfer**: a cost type's kind can be a transfer, money moved that's neither cost nor
+  income, like paying off a mortgage. Finance leaves its bookings out of results, running costs
+  and statements.
+
 ## 0.3.1
 
 - A cost center in use by an order, a key or a key's share can't be deleted; deleting a key

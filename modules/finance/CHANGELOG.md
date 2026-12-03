@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+
+- Bookings on a cost type of the kind **Transfer** (paying off a debt) are neither cost nor
+  income: they're left out of the results per profit center, running costs, budgets' actual
+  costs and running-cost statements. Needs costing 0.3.2.
+
 ## 0.3.1
 
 - A partner, cost center, cost type, order, lease or rental that bookings, statements or assets

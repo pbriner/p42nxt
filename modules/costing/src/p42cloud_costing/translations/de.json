@@ -88,6 +88,16 @@
    "text": "Ertrag"
   },
   {
+   "key": "sys.field|costing.cost_type.kind|choice:transfer",
+   "english": "Transfer",
+   "text": "Umbuchung"
+  },
+  {
+   "key": "sys.field|costing.cost_type.kind|help",
+   "english": "Transfer: money moved, neither cost nor income, like paying off a mortgage.",
+   "text": "Umbuchung: Geld bewegt, weder Kosten noch Ertrag, etwa die Amortisation einer Hypothek."
+  },
+  {
    "key": "sys.field|costing.cost_type.kind|label",
    "english": "Kind",
    "text": "Art"

@@ -75,7 +75,15 @@ COST_TYPE = Table(
         "code": String("Code", max_length=20, required=True, unique=True),
         "name": String("Name", max_length=120, required=True),
         "group": String("Group", max_length=60),
-        "kind": Choice("Kind", {"cost": "Cost", "income": "Income"}, required=True, default="cost"),
+        # A transfer moves money without being a cost or income (paying off a debt): left out
+        # of results, running costs and statements.
+        "kind": Choice(
+            "Kind",
+            {"cost": "Cost", "income": "Income", "transfer": "Transfer"},
+            required=True,
+            default="cost",
+            help="Transfer: money moved, neither cost nor income, like paying off a mortgage.",
+        ),
         "chargeable": Boolean("May be charged on", required=True, default=False),
         "active": Boolean("Active", required=True, default=True),
     },

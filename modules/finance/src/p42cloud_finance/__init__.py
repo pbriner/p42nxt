@@ -71,7 +71,7 @@ BOOKING = Table(
         "profit_center": Reference("Profit center", "costing.center", read_only=True),
         "kind": Choice(
             "Kind",
-            {"cost": "Cost", "income": "Income"},
+            {"cost": "Cost", "income": "Income", "transfer": "Transfer"},
             read_only=True,
             tones={"income": "primary"},
         ),
@@ -389,7 +389,7 @@ module = Module(
     name="Finance",
     publisher="p42",
     version=package_version("p42cloud-finance"),
-    depends_on={"sys": ">=0.46,<1", "costing": ">=0.3,<1", "partners": ">=0.1,<1"},
+    depends_on={"sys": ">=0.46,<1", "costing": ">=0.3.2,<1", "partners": ">=0.1,<1"},
     tables=TABLES,
     roles=(BOOKKEEPER, READER),
     hooks=(

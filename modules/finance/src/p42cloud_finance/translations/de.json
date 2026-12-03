@@ -113,6 +113,11 @@
    "text": "Ertrag"
   },
   {
+   "key": "sys.field|finance.booking.kind|choice:transfer",
+   "english": "Transfer",
+   "text": "Umbuchung"
+  },
+  {
    "key": "sys.field|finance.booking.kind|label",
    "english": "Kind",
    "text": "Art"
