@@ -119,6 +119,7 @@ def publish(module_id: str, wheel: Path, index_path: Path, url: str) -> None:
             digest=releases.sha256(data),
             signature=signature,
             migrations=tuple(m.version for m in module.migrations),
+            libraries=releases.wheel_libraries(data),
         )
     except ValueError as error:
         raise SystemExit(str(error)) from error

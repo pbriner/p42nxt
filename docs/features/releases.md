@@ -92,9 +92,13 @@ Setting up the release key, once:
 ```json
 {"format": 1, "modules": {"hello": [
   {"version": "0.1.0", "depends_on": {"sys": ">=0.1,<1"}, "kind": "normal",
+   "libraries": ["httpx>=0.27"],
    "notes": "…", "package": "https://…/p42cloud_hello-0.1.0-py3-none-any.whl",
    "sha256": "…", "signature": "…"}]}}
 ```
+
+`libraries` are what the package says it needs besides the platform, read from its metadata
+when it's published.
 
 ## Learning about updates
 
@@ -110,7 +114,10 @@ An installation several releases behind updates in one step, straight to the rel
 - The release offered is the **newest that fits**; only if none fits, the newest, saying what
   it needs. A release fits when what it depends on is installed in versions it accepts, and
   every installed module accepts its version: a core an installed module isn't made for says
-  "needs a newer dca (dca accepts sys >=0.38,<1)".
+  "needs a newer dca (dca accepts sys >=0.38,<1)". A release needing a library this
+  installation hasn't got, in a version it accepts, doesn't fit either: "needs the library
+  numpy>=2, which this installation doesn't have". Modules not installed yet are shown the same
+  way before anyone installs them.
 - Its notes are those of **every release on the way**, newest first; it's a security update if
   any of them was.
 - Tables come from the declarations, and every data migration passed on the way runs in order.
