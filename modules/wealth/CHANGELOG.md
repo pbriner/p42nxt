@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0
+
+- **A crypto account kept from Kraken**: make a connection of the type **Kraken account (read
+  only)** with your own Kraken key (only "Query funds" and "Query ledger entries"), and name it
+  on the account. Every hour wealth reads the new entries of Kraken's ledger (the first time,
+  everything since the account was opened) and enters them once each: buys and sales with their
+  fee, deposits and withdrawals, coins sent in or out, and staking rewards at that day's price.
+  Moves into and out of staking change nothing.
+- The cash on Kraken becomes the account's valuation, and the coins held are compared with
+  Kraken's balances: the account's **Kraken says** tells what was entered and any difference.
+- A coin nobody added yet gets an instrument priced from Kraken, in the account's currency.
+- **Invested** is what was paid in for an account that keeps deposits (a pillar 3a, Kraken);
+  otherwise the holdings at cost. It counted both before, so buys made with deposited cash
+  counted twice.
+
 ## 0.1.7
 
 - **Sharing an account shares what belongs to it**: whoever you share an account with (a person

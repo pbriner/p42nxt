@@ -33,7 +33,7 @@ from p42cloud.sdk import (
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from p42cloud_wealth import networth, prices
+from p42cloud_wealth import ledger, networth, prices
 from p42cloud_wealth.hooks import HOOKS, invalid
 from p42cloud_wealth.models import TABLES
 from p42cloud_wealth.widgets import ROUTES, WIDGETS
@@ -69,11 +69,12 @@ KEEPER = Role(
         Grant("wealth.profile", ("read",)),
         Grant("wealth.account", ("read", "write")),
         Grant("wealth.liability", ("read", "write")),
-        Grant("wealth.instrument", ("read", "write")),
+        # Coins read from Kraken's ledger become instruments, transactions and valuations.
+        Grant("wealth.instrument", ("read", "create", "write")),
         Grant("wealth.price", ("read", "create", "write")),
-        Grant("wealth.transaction", ("read",)),
-        Grant("wealth.position", ("read", "write", "delete")),
-        Grant("wealth.valuation", ("read",)),
+        Grant("wealth.transaction", ("read", "create")),
+        Grant("wealth.position", ("read", "create", "write", "delete")),
+        Grant("wealth.valuation", ("read", "create")),
         Grant("wealth.snapshot", ("read", "create", "write")),
     ),
     description="Reads prices and keeps positions and net worth up to date: for wealth's jobs.",
@@ -154,7 +155,7 @@ module = Module(
     description="Your accounts, investments and debts, and your net worth.",
     category="Finance",
     icon="account_balance_wallet",
-    connection_types=(prices.YAHOO_TYPE, prices.KRAKEN_TYPE),
+    connection_types=(prices.YAHOO_TYPE, prices.KRAKEN_TYPE, ledger.KRAKEN_ACCOUNT),
     routes=ROUTES,
     widgets=WIDGETS,
     actions=(
@@ -183,10 +184,12 @@ module = Module(
     jobs=(
         Job("prices", "Read prices", prices.run, timeout=600, retries=1),
         Job("snapshot", "Record net worth", networth.run, timeout=300),
+        Job("kraken", "Read Kraken ledgers", ledger.run, timeout=900),
     ),
     schedules=(
         Schedule("prices", "Prices, weekday evenings", "prices", "30 21 * * 1-5"),
         Schedule("snapshot", "Net worth, daily", "snapshot", "15 23 * * *"),
+        Schedule("kraken", "Kraken ledgers, hourly", "kraken", "40 * * * *"),
     ),
     views=(
         ListView(
@@ -285,6 +288,7 @@ module = Module(
                         "gain_percent",
                     ),
                 ),
+                FormSection("Kraken", ("kraken", "synced", "sync_note")),
                 FormSection("Note", ("note",)),
             ),
             related=(

@@ -139,6 +139,11 @@ async def _check_account(change: Change) -> None:
     values["reporting_currency"] = mine
     if change.operation == "create" and not values.get("currency"):
         values["currency"] = mine
+    if not by_keeper(change):
+        for field in ("synced_until", "synced", "sync_note"):
+            values.pop(field, None)
+        if values.get("kraken"):
+            await _check_kraken(client, values["kraken"])
     merged = current | values
     opened, closed = _day(merged.get("opened")), _day(merged.get("closed"))
     if opened and closed and closed < opened:
@@ -153,6 +158,16 @@ async def _check_account(change: Change) -> None:
         await _converted(client, number(newest["value"]), str(newest["currency"]), mine, on)
     )
     values["other_valued_on"] = str(on)
+
+
+async def _check_kraken(client: Client, connection: Any) -> None:
+    """One of the person's own connections (they read only their own), for Kraken's ledger."""
+    try:
+        found = await client.get("sys.connection", str(connection))
+    except Problem as problem:
+        raise invalid("kraken", "One of your own connections.") from problem
+    if found.get("type") != "wealth.kraken":
+        raise invalid("kraken", "A connection of the type Kraken account (read only).")
 
 
 async def _converted(

@@ -25,6 +25,22 @@ account with its transactions, positions and valuations, for reading. A debt sha
 valuations the same way. Only you change your records, and your figures and charts count only
 your own accounts, not ones shared with you.
 
+## Crypto on Kraken
+
+Wealth can keep a Kraken account for you from Kraken's own ledger:
+
+1. On Kraken, make an API key that may only **Query funds** and **Query ledger entries**
+   (nothing that trades or withdraws).
+2. Under **Connections**, add a connection of the type **Kraken account (read only)** with the
+   key and its secret.
+3. On your crypto account, choose that connection as **Kraken connection**.
+
+Every hour, the new entries are entered: buys and sales with their fee, deposits and
+withdrawals, coins sent in or out, and staking rewards at that day's price. The first time it
+reads everything since the account was opened; a long history takes a few hours. The cash on
+Kraken becomes the account's valuation. **Kraken says** on the account tells you what was
+entered, and where the coins held differ from Kraken's balance.
+
 ## Monthly savings
 
 Open last month's buy and press **Repeat**: give the date and, if they changed, the amount and

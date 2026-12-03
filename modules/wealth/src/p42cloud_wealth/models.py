@@ -12,6 +12,7 @@ from p42cloud.sdk import (
     Choice,
     Currency,
     Date,
+    DateTime,
     Formula,
     Json,
     Money,
@@ -76,7 +77,12 @@ PROFILE = Table(
 )
 
 _VALUE = "(coalesce(positions_value, 0) + coalesce(other_value, 0))"
-_INVESTED = "(coalesce(holdings_cost, 0) + coalesce(deposits, 0) - coalesce(withdrawals, 0))"
+# What went in: what was paid in where deposits are kept (a pillar 3a, Kraken, where buys spend
+# the cash deposited: counting both would count it twice), else the holdings at cost.
+_INVESTED = (
+    "coalesce((coalesce(deposits, 0) - coalesce(withdrawals, 0)) * (deposits / deposits),"
+    " holdings_cost, 0)"
+)
 
 ACCOUNT = Table(
     "account",
@@ -91,6 +97,17 @@ ACCOUNT = Table(
         "closed": Date("Closed"),
         "in_net_worth": Boolean("Counts in net worth", required=True, default=True),
         "note": Text("Note"),
+        # Kept from Kraken's ledger with the owner's own read-only key.
+        "kraken": Reference(
+            "Kraken connection",
+            "sys.connection",
+            on_delete="clear",
+            help="Your read-only Kraken key: the account's transactions come from its ledger.",
+        ),
+        # Kraken's time of the last ledger entry read (its own number, kept exactly).
+        "synced_until": String("Read until", max_length=40, read_only=True),
+        "synced": DateTime("Last read from Kraken", read_only=True),
+        "sync_note": Text("Kraken says", read_only=True),
         "reporting_currency": Currency("My currency", read_only=True),
         "positions_value": Rollup(
             "Holdings",
@@ -339,7 +356,7 @@ VALUATION = Table(
         "currency": Currency("Currency"),
         "origin": Choice(
             "Source",
-            {"manual": "By hand", "statement": "Statement"},
+            {"manual": "By hand", "statement": "Statement", "kraken": "Kraken"},
             required=True,
             default="manual",
         ),
