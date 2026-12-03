@@ -555,6 +555,8 @@ HOOKS = (
             "wealth.transaction",
             "wealth.position",
             "wealth.import",
+            "wealth.retirement_plan",
+            "wealth.retirement_year",
         )
     ),
     TableHook("wealth.profile", before=_check_profile),

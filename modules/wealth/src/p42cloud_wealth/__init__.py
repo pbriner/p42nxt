@@ -33,7 +33,7 @@ from p42cloud.sdk import (
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from p42cloud_wealth import ledger, networth, parqet, prices
+from p42cloud_wealth import ledger, networth, parqet, prices, retirement
 from p42cloud_wealth.hooks import HOOKS, invalid
 from p42cloud_wealth.models import TABLES
 from p42cloud_wealth.widgets import ROUTES, WIDGETS
@@ -56,6 +56,9 @@ USER = Role(
         Grant("wealth.position", ("read", "create", "write", "delete", "restore")),
         Grant("wealth.valuation", ALL),
         Grant("wealth.import", ALL),
+        Grant("wealth.retirement_plan", ALL),
+        # Years are worked out from the plan; a person enters a year's own figures.
+        Grant("wealth.retirement_year", ALL),
         # Deleting a month has the job work it out again from today's records (no restore: the
         # month is made anew).
         Grant("wealth.snapshot", ("read", "delete")),
@@ -77,6 +80,8 @@ KEEPER = Role(
         Grant("wealth.position", ("read", "create", "write", "delete")),
         Grant("wealth.valuation", ("read", "create")),
         Grant("wealth.snapshot", ("read", "create", "write")),
+        Grant("wealth.retirement_plan", ("read", "write")),
+        Grant("wealth.retirement_year", ("read", "create", "write", "delete")),
     ),
     description="Reads prices and keeps positions and net worth up to date: for wealth's jobs.",
 )
@@ -143,10 +148,10 @@ module = Module(
     name="Wealth",
     publisher="p42",
     version=package_version("p42cloud-wealth"),
-    depends_on={"sys": ">=0.58,<1"},
+    depends_on={"sys": ">=0.59,<1"},
     tables=TABLES,
     roles=(USER, KEEPER),
-    hooks=HOOKS,
+    hooks=(*HOOKS, *retirement.HOOKS),
     migrations=(
         Migration("0.1.3", round_snapshots),
         Migration("0.1.5", drop_empty_positions),
@@ -157,8 +162,8 @@ module = Module(
     category="Finance",
     icon="account_balance_wallet",
     connection_types=(prices.YAHOO_TYPE, prices.KRAKEN_TYPE, ledger.KRAKEN_ACCOUNT),
-    routes=ROUTES,
-    widgets=WIDGETS,
+    routes=(*ROUTES, retirement.ROUTE),
+    widgets=(*WIDGETS, retirement.WIDGET),
     actions=(
         UIAction(
             "repeat",
@@ -206,11 +211,13 @@ module = Module(
         Job("prices", "Read prices", prices.run, timeout=600, retries=1),
         Job("snapshot", "Record net worth", networth.run, timeout=300),
         Job("kraken", "Read Kraken ledgers", ledger.run, timeout=900),
+        Job("retirement", "Work out retirement plans", retirement.run, timeout=300),
     ),
     schedules=(
         Schedule("prices", "Prices, weekday evenings", "prices", "30 21 * * 1-5"),
         Schedule("snapshot", "Net worth, daily", "snapshot", "15 23 * * *"),
         Schedule("kraken", "Kraken ledgers, hourly", "kraken", "40 * * * *"),
+        Schedule("retirement", "Retirement plans, daily", "retirement", "30 23 * * *"),
     ),
     views=(
         ListView(
@@ -281,6 +288,18 @@ module = Module(
         ),
         ListView("wealth.profile", ("currency",), searchable=False),
         ListView(
+            "wealth.retirement_plan",
+            ("name", "target_amount", "target_year", "balance_now", "at_target", "gap"),
+            sort=("name",),
+            searchable=False,
+        ),
+        ListView(
+            "wealth.retirement_year",
+            ("year", "opening", "paid", "growth", "closing", "actual", "real"),
+            sort=("year",),
+            searchable=False,
+        ),
+        ListView(
             "wealth.import",
             ("created", "account", "state", "added", "skipped", "refused"),
             sort=("-created",),
@@ -288,6 +307,42 @@ module = Module(
         ),
     ),
     forms=(
+        FormView(
+            "wealth.retirement_plan",
+            (
+                FormSection("Plan", ("name", "currency", "start_year", "start_amount")),
+                FormSection("Each year", ("contribution", "rate", "inflation", "horizon")),
+                FormSection(
+                    "Target and payout", ("target_amount", "target_year", "payout_from", "payout")
+                ),
+                FormSection("Accounts", ("pension", "pillar3a", "securities")),
+                FormSection("Where it stands", ("balance_now", "at_target", "gap")),
+                FormSection("Note", ("note",)),
+            ),
+            related=(RelatedList("wealth.retirement_year", "plan"),),
+        ),
+        FormView(
+            "wealth.retirement_year",
+            (
+                FormSection("Year", ("plan", "year")),
+                FormSection(
+                    "This year's own figures", ("contribution", "rate", "actual_by_hand", "note")
+                ),
+                FormSection(
+                    "Worked out",
+                    (
+                        "opening",
+                        "paid",
+                        "growth",
+                        "closing",
+                        "actual",
+                        "real",
+                        "payout",
+                        "currency",
+                    ),
+                ),
+            ),
+        ),
         FormView(
             "wealth.import",
             (
@@ -431,6 +486,13 @@ module = Module(
                 Item("prices", "Prices", "wealth.price", icon="timeline"),
                 Item("snapshots", "Net worth by month", "wealth.snapshot", icon="insights"),
                 Item("settings", "My currency", "wealth.profile", icon="settings"),
+                Item(
+                    "retirement",
+                    "Retirement plans",
+                    "wealth.retirement_plan",
+                    icon="beach_access",
+                    keywords=("pension", "retire", "projection"),
+                ),
                 Item(
                     "imports",
                     "Imports from Parqet",

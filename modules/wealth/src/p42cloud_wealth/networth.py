@@ -183,6 +183,22 @@ async def _read(client: Client, owner: Any) -> _Then:
     )
 
 
+async def account_values(
+    client: Client, owner: Any, accounts: list[Any], days: list[date]
+) -> dict[date, Decimal]:
+    """What these accounts of the person were worth together on each day, in their currency:
+    holdings at that day's prices and the newest valuations then."""
+    then = await _read(client, owner)
+    found: dict[date, Decimal] = {}
+    for day in days:
+        value = ZERO
+        for account in accounts:
+            value += await then.holdings(account, day)
+            value += await then.valued("account", account, day)
+        found[day] = value
+    return found
+
+
 async def history(client: Client, owner: Any, before: date) -> dict[date, NetWorth]:
     """Net worth at each month's end from the person's first record to the month before
     `before`, from the records as they stood then. A holding without a price or an exchange
