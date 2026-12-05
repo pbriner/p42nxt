@@ -67,7 +67,8 @@ change it; and `referenced_by`, the tables pointing to it through fields the cal
 `min`, `max` of a number `field`), and optionally a `group` (a choice, reference, yes/no, text
 or date field; dates per `period`: `day`, `week`, `month`, `year`) with a `limit` of groups (1
 to 50). They answer the `total`, the `groups` (key, label, value) and `other` (what the groups
-past the limit add up to). Only records the caller may read count, and a field they may not read
+past the limit add up to). Groups come largest first; over a date they come in time order, and
+past the limit the oldest periods are the ones left out. Only records the caller may read count, and a field they may not read
 counts as empty.
 
 **Lists** take `limit` (1 to 500, default 50), `after` (the `next` of the previous page), `sort`

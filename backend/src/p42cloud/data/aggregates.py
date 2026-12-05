@@ -136,7 +136,8 @@ async def aggregate(  # noqa: PLR0913 - what to total and how, all by keyword
         return Totals(_json(total), [], None)
     f, expression = build.grouped(group, period)
     dated = f.type.kind in ("date", "datetime")
-    order = "key ASC NULLS LAST" if dated else "value DESC NULLS LAST, key ASC NULLS LAST"
+    # Over time the newest periods matter most: past the limit, the oldest are left out.
+    order = "key DESC NULLS FIRST" if dated else "value DESC NULLS LAST, key ASC NULLS LAST"
     rows = (
         await records.conn.execute(
             text(
@@ -146,7 +147,9 @@ async def aggregate(  # noqa: PLR0913 - what to total and how, all by keyword
             query.params,
         )
     ).all()
-    shown = rows[:limit]
+    shown = list(rows[:limit])
+    if dated:
+        shown.reverse()
     labels = await _labels(records, f, [r.key for r in shown])
     groups = [
         {"key": _json(r.key), "label": labels.get(r.key, _json(r.key)), "value": _json(r.value)}

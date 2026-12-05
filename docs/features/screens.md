@@ -192,7 +192,8 @@ their arrangement: their own (`sys.dashboard_layout`, a personal record), else t
 mandatory widgets are always in it, and widgets they haven't seen offered yet are `new`.
 
 Totals come from `GET /api/v1/<module>/<table>/aggregate` (`api.md`). A chart's **Other** (the
-groups past its limit) opens the records in none of the groups shown.
+groups past its limit) opens the records in none of the groups shown. A chart over dates has no
+Other: it shows the newest 50 periods.
 
 ### Widgets made in the app
 

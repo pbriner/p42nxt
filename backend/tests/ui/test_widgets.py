@@ -3,6 +3,7 @@
 import uuid
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -60,6 +61,28 @@ async def test_totals_per_group_are_named(world: World) -> None:
     }
     assert len(by_month.groups) == 1 and by_month.groups[0]["value"] == 4
     assert top.other == 3  # the groups past the limit, added up
+
+
+async def test_totals_over_time_keep_the_newest_periods(world: World) -> None:
+    rates = {"field": "base", "op": "eq", "value": "ISK"}
+    async with acting(world.engine, None) as records:
+        for month in (1, 2, 3):
+            await records.create(
+                "sys.exchange_rate",
+                {"date": f"1991-0{month}-15", "currency": "NOK", "base": "ISK", "rate": month},
+            )
+        found = await aggregate(
+            records,
+            "sys.exchange_rate",
+            where=rates,
+            measure="sum",
+            field="rate",
+            group="date",
+            period="month",
+            limit=2,
+        )
+    assert [g["key"][:7] for g in found.groups] == ["1991-02", "1991-03"]  # oldest first
+    assert Decimal(found.other) == 1  # what's left out: the oldest month
 
 
 async def test_totals_count_only_what_one_may_read(world: World) -> None:
