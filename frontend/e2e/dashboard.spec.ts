@@ -114,6 +114,28 @@ test('a source chart can show a second series, also as a table', async ({ page }
   await expect(words.getByRole('row', { name: /2025.*100.*90/ })).toBeVisible();
 });
 
+test('a chart over time shows no Other point', async ({ page }) => {
+  await page.route('**/api/v1/hello/greeting/aggregate?*', (route) =>
+    new URL(route.request().url()).searchParams.get('group') === 'created'
+      ? route.fulfill({
+          json: {
+            total: 1003,
+            groups: [
+              { key: '2026-10-01', label: '2026-10-01', value: 1 },
+              { key: '2026-11-01', label: '2026-11-01', value: 2 },
+            ],
+            other: 1000,
+          },
+        })
+      : route.fallback(),
+  );
+  await page.goto('/dashboard/hello');
+  const months = page.locator('app-widget-card').filter({ hasText: 'Per month' });
+  await months.getByRole('button', { name: 'Show as a table' }).click();
+  await expect(months.getByRole('rowheader')).toHaveCount(2);
+  await expect(months.getByRole('rowheader', { name: 'Other' })).toHaveCount(0);
+});
+
 test('a widget opens full screen, keeps its address and closes with Esc or Back', async ({
   page,
 }) => {

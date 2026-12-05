@@ -2,6 +2,15 @@
 
 The core (`sys`): the engine and the platform's own features.
 
+## 0.60.1
+
+- **Charts over time show the newest periods, and nothing else**: past 50 periods, a chart left
+  out the newest ones and drew them added up as one last point, so a monthly net worth showed
+  many times the real figure. Totals over a date now keep the newest periods, and a chart over
+  dates no longer draws an Other point.
+- A chart with a second series, and a line or column chart in full screen, asked for more groups
+  than the API gives and showed nothing; they ask for at most 50 now.
+
 ## 0.60.0
 
 - **"Doesn't fit" before installing a module that needs a library this installation hasn't

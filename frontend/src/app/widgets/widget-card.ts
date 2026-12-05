@@ -26,7 +26,7 @@ import { Graph, GraphEdge, GraphNode } from './graph';
 
 const LIMITS = { bar: 8, donut: 6, column: 50, line: 50 } as const;
 /** Full screen has room for more: groups per chart, rows of a list. */
-const FOCUS_LIMITS = { bar: 20, donut: 10, column: 120, line: 120 } as const;
+const FOCUS_LIMITS = { bar: 20, donut: 10, column: 50, line: 50 } as const; // 50: the most the API gives
 const ROWS = 5;
 const FOCUS_ROWS = 50;
 const FOCUS_DEPTH = 6;
@@ -301,7 +301,8 @@ export class WidgetCard {
       color: `var(--chart-${(Math.max(0, order.indexOf(String(g.key))) % 8) + 1})`,
       link: !dated && g.key !== null,
     }));
-    if (totals.other !== null && Number(totals.other) > 0) {
+    // Over time, what's left out is the oldest periods: adding them up as one point means nothing.
+    if (!dated && totals.other !== null && Number(totals.other) > 0) {
       points.push({
         key: null,
         label: this.i18n.t('widget.other'),
@@ -318,7 +319,7 @@ export class WidgetCard {
         field: w.field2,
         group: w.group,
         period: w.period,
-        limit: 500,
+        limit: (this.focused() ? FOCUS_LIMITS : LIMITS)[kind],
         where: this.where(w, over && since ? { field: over, op: 'gte', value: since } : null),
       });
       const byKey = new Map(second.groups.map((g) => [String(g.key), Number(g.value ?? 0)]));
