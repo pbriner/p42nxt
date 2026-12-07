@@ -266,21 +266,23 @@ def _ref(reference: int | str) -> dict[str, str]:
     return {"userref": str(reference)} if isinstance(reference, int) else {"cl_ord_id": reference}
 
 
-async def add_order(
+async def add_order(  # noqa: PLR0913 - the order, then its kind by keyword
     http: httpx.AsyncClient,
     pair: str,
     volume: Decimal,
     reference: int | str,
     *,
     stock: bool = False,
+    side: str = "buy",
 ) -> str:
-    """A market buy, carrying our reference so it can be found again; Kraken's order ID."""
+    """A market buy (or sell), carrying our reference so it can be found again; Kraken's order
+    ID."""
     result = await private(
         http,
         "AddOrder",
         **({"asset_class": TOKENIZED} if stock else {}),
         pair=pair,
-        type="buy",
+        type="sell" if side == "sell" else "buy",
         ordertype="market",
         volume=format(volume, "f"),
         **_ref(reference),

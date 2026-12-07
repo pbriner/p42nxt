@@ -29,6 +29,10 @@ def _when(value: Any) -> datetime | None:
     return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
+def counted(at: stats.Position) -> str:
+    return f"{at.buys} buy(s)" + (f", {at.sells} sell(s)" if at.sells else "")
+
+
 def money(value: Decimal | None, currency: str = "") -> str:
     return "—" if value is None else f"{value:,.2f} {currency}".strip()
 
@@ -69,7 +73,11 @@ class View:
             pass
         if last is not None:
             return last, f"last check {time_of(checked)}"
-        return (self.buys[-1].price, "the last buy") if self.buys else (None, "no price yet")
+        return (self.buys[-1].price, "the last order") if self.buys else (None, "no price yet")
+
+    @property
+    def only_buys(self) -> list[stats.Buy]:
+        return [b for b in self.buys if not b.sold]
 
     def answer(self, **found: Any) -> dict[str, Any]:
         return {"subtitle": self.subtitle, "link": self.link} | found
@@ -97,6 +105,7 @@ async def view(request: RouteRequest) -> View:
             cost=_d(o["cost"]) or Decimal(0),
             fee=_d(o["fee"]) or Decimal(0),
             strategy=str(o["strategy"]),
+            side=str(o.get("side") or "buy"),
         )
         for o in orders
         if o["state"] == wanted
@@ -142,12 +151,12 @@ async def _balance(v: View) -> dict[str, Any]:
 
 async def _invested(v: View) -> dict[str, Any]:
     at = stats.position(v.buys)
-    return v.answer(value=float(at.invested), unit=v.pair.currency, detail=f"{at.buys} buy(s)")
+    return v.answer(value=float(at.invested), unit=v.pair.currency, detail=counted(at))
 
 
 async def _bought(v: View) -> dict[str, Any]:
     at = stats.position(v.buys)
-    return v.answer(text=f"{at.amount:.8f}", unit=v.pair.asset, detail=f"{at.buys} buy(s)")
+    return v.answer(text=f"{at.amount:.8f}", unit=v.pair.asset, detail=f"held · {counted(at)}")
 
 
 async def _average_price(v: View) -> dict[str, Any]:
@@ -172,7 +181,7 @@ async def _current_value(v: View) -> dict[str, Any]:
 async def _profit(v: View) -> dict[str, Any]:
     price, _ = await v.price()
     at = stats.position(v.buys)
-    if price is None or not at.buys:
+    if price is None or not (at.buys or at.sells):
         return v.answer(text="—", detail="No buys yet.")
     profit = at.profit(price)
     percent = at.profit_percent(price)
@@ -194,9 +203,9 @@ async def _fees(v: View) -> dict[str, Any]:
 
 
 async def _last_buy(v: View) -> dict[str, Any]:
-    if not v.buys:
+    if not v.only_buys:
         return v.answer(text="—", detail="No real orders yet." if v.real else "No dry runs yet.")
-    last = v.buys[-1]
+    last = v.only_buys[-1]
     return v.answer(
         text=time_of(last.when),
         detail=f"{last.amount} {v.pair.asset} at {money(last.price, v.pair.currency)}",
@@ -289,7 +298,7 @@ async def _invested_per_month(v: View) -> dict[str, Any]:
 
 
 async def _buy_prices(v: View) -> dict[str, Any]:
-    return v.answer(points=_points([(_day(b.when), round(b.price, 2)) for b in v.buys]))
+    return v.answer(points=_points([(_day(b.when), round(b.price, 2)) for b in v.only_buys]))
 
 
 async def _average_over_time(v: View) -> dict[str, Any]:

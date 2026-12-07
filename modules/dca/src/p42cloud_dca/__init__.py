@@ -1,8 +1,9 @@
 """Kraken DCA: dollar cost averaging on each person's own Kraken account.
 
 People connect their Kraken keys and make plans: what to buy, how much at a time, and until when
-the money should last. A job checks every plan every few minutes and buys when it's due. In this
-version every buy is a dry run: recorded and notified, never sent to Kraken.
+the money should last. A job checks every plan every few minutes and buys when it's due: a dry
+run, or a real order once the owner and the installation allow it. Owners also buy and sell by
+hand (`manual.py`).
 """
 
 from datetime import UTC, datetime
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from p42cloud.sdk import (
+    ActionInput,
     Boolean,
     Change,
     Choice,
@@ -46,9 +48,8 @@ from p42cloud.sdk import (
 )
 from p42cloud.sdk import Decimal as Number
 
-from p42cloud_dca import cycle, pairs
+from p42cloud_dca import cycle, manual, pairs
 from p42cloud_dca.kraken import KRAKEN
-from p42cloud_dca.kraken import TYPE as KRAKEN_TYPE
 from p42cloud_dca.orders import PLACE_ORDER
 from p42cloud_dca.pairs import PAIR
 from p42cloud_dca.widgets import ROUTES, WIDGETS
@@ -69,6 +70,9 @@ LIVE_ALLOWED = Setting(
     help="Off: no DCA plan sends real orders to Kraken, whatever its own switch says.",
     public=True,
 )
+
+# What Buy now and Sell ask for.
+AMOUNT = ActionInput("amount", "How much, in what it buys (like 0.001)", options={"max_length": 30})
 
 # What the cycle writes on a plan; people change the rest.
 BOOKKEEPING = (
@@ -195,6 +199,9 @@ ORDER = Table(
         "owner": Reference("Owner", "sys.person", required=True),
         "plan": Reference("Plan", "dca.plan", required=True),
         "pair": String("Pair", max_length=20, required=True),
+        "side": Choice(
+            "Buy or sell", manual.SIDES, required=True, default="buy", tones={"sell": "tertiary"}
+        ),
         "strategy": Choice(
             "Why",
             {"scheduled": "Planned", "dynamic": "Extra (tiers)", "manual": "By hand"},
@@ -205,7 +212,7 @@ ORDER = Table(
             {
                 "dry_run": "Dry run",
                 "submitting": "Sending",
-                "filled": "Bought",
+                "filled": "Done",
                 "unknown": "Answer lost",
                 "failed": "Failed",
             },
@@ -258,10 +265,12 @@ USER = Role(
         Grant("dca.plan", ("read", "create", "delete", "restore")),
         Grant("dca.plan", ("write",), fields=PEOPLE_WRITE),
         Grant("dca.tier", ("read", "create", "write", "delete", "restore")),
-        Grant("dca.order", ("read",)),
+        Grant("dca.order", ("read", "delete", "restore")),
+        # By hand: the plan, buy or sell, the amount; the module fills in the rest.
+        Grant("dca.order", ("create",), fields=manual.SENT),
         Grant("dca.pair", ("read",)),
     ),
-    description="Makes their own DCA plans; sees only their own plans and orders.",
+    description="Makes their own DCA plans, buys and sells by hand; sees only their own.",
 )
 
 # For the cycle (its service account): writes orders and what it found on the plans.
@@ -333,9 +342,7 @@ TIMING = frozenset(
 )
 
 
-def _by_cycle(change: Change) -> bool:
-    """The cycle (the module's service account) records orders; people never do."""
-    return bool(change.records.access.of("dca.order", "create"))
+_by_cycle = manual.by_cycle
 
 
 async def _check_status(change: Change, current: dict[str, Any]) -> None:
@@ -363,14 +370,7 @@ async def _check_status(change: Change, current: dict[str, Any]) -> None:
 
 
 async def _kraken_connections(change: Change) -> list[dict[str, Any]]:
-    """The person's own Kraken connections (others' aren't there for them), oldest first."""
-    found = await Client.of(change).list(
-        "sys.connection",
-        where={"field": "type", "op": "eq", "value": KRAKEN_TYPE},
-        sort=["created"],
-        limit=20,
-    )
-    return list(found["records"])
+    return await manual.kraken_connections(Client.of(change))
 
 
 async def _check_connection(change: Change, merged: dict[str, Any]) -> None:
@@ -473,6 +473,7 @@ module = Module(
     hooks=(
         TableHook("dca.plan", before=_check_plan),
         TableHook("dca.tier", before=_check_tier),
+        TableHook("dca.order", before=manual.check_order, after=manual.send_order),
     ),
     docs=Path(__file__).parent / "docs",
     translations=Path(__file__).parent / "translations",
@@ -495,6 +496,30 @@ module = Module(
             confirm="Resume this plan? Check its orders on Kraken first.",
             set={"status": "ok"},
             message="Resumed.",
+        ),
+        UIAction(
+            "buy_now",
+            "dca.plan",
+            "Buy now",
+            places=("form_button",),
+            icon="add_shopping_cart",
+            operation="read",
+            condition={"field": "live", "op": "eq", "value": True},
+            inputs=(AMOUNT,),
+            confirm="Buy this amount now at the market price, with real money?",
+            handler=manual.action("buy"),
+        ),
+        UIAction(
+            "sell",
+            "dca.plan",
+            "Sell",
+            places=("form_button",),
+            icon="sell",
+            operation="read",
+            condition={"field": "live", "op": "eq", "value": True},
+            inputs=(AMOUNT,),
+            confirm="Sell this amount now at the market price?",
+            handler=manual.action("sell"),
         ),
     ),
     notification_kinds=(
@@ -557,7 +582,17 @@ module = Module(
         ),
         ListView(
             "dca.order",
-            ("placed_at", "plan", "strategy", "state", "amount", "price", "cost", "currency"),
+            (
+                "placed_at",
+                "plan",
+                "side",
+                "strategy",
+                "state",
+                "amount",
+                "price",
+                "cost",
+                "currency",
+            ),
             sort=("-placed_at",),
             searchable=False,
         ),

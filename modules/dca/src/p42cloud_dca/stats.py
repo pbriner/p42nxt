@@ -1,4 +1,8 @@
-"""What a plan's orders add up to: plain arithmetic, no database and no Kraken."""
+"""What a plan's orders add up to: plain arithmetic, no database and no Kraken.
+
+A sell takes its share of what was invested at the average price (average cost): what's left
+keeps its average price, and what the sell brought in above that share is a gain already made.
+"""
 
 from collections import Counter
 from dataclasses import dataclass
@@ -14,14 +18,21 @@ class Buy:
     cost: Decimal
     fee: Decimal
     strategy: str
+    side: str = "buy"  # or sell: `cost` is then what it brought in
+
+    @property
+    def sold(self) -> bool:
+        return self.side == "sell"
 
 
 @dataclass(frozen=True)
 class Position:
     buys: int
-    amount: Decimal
-    invested: Decimal
-    fees: Decimal
+    amount: Decimal  # held now
+    invested: Decimal  # what what's held cost
+    fees: Decimal  # every buy's and sell's
+    realized: Decimal = Decimal(0)  # what sells brought in above what they took of invested
+    sells: int = 0
 
     @property
     def average_price(self) -> Decimal | None:
@@ -31,20 +42,34 @@ class Position:
         return self.amount * price
 
     def profit(self, price: Decimal) -> Decimal:
-        """What it's worth now, less what it cost and its fees."""
-        return self.value(price) - self.invested - self.fees
+        """What it's worth now and what sells made, less what it cost and its fees."""
+        return self.value(price) - self.invested + self.realized - self.fees
 
     def profit_percent(self, price: Decimal) -> Decimal | None:
         return self.profit(price) / self.invested * 100 if self.invested else None
 
 
+def _sell(holdings: Decimal, invested: Decimal, sell: Buy) -> tuple[Decimal, Decimal, Decimal]:
+    """Holdings, invested and the gain after a sell, at the average price."""
+    share = min(sell.amount / holdings, Decimal(1)) if holdings > 0 else Decimal(1)
+    taken = invested * share
+    return max(holdings - sell.amount, Decimal(0)), invested - taken, sell.cost - taken
+
+
 def position(buys: list[Buy]) -> Position:
-    return Position(
-        buys=len(buys),
-        amount=sum((b.amount for b in buys), Decimal(0)),
-        invested=sum((b.cost for b in buys), Decimal(0)),
-        fees=sum((b.fee for b in buys), Decimal(0)),
-    )
+    holdings = invested = fees = realized = Decimal(0)
+    bought = sold = 0
+    for trade in sorted(buys, key=lambda b: b.when):
+        fees += trade.fee
+        if trade.sold:
+            holdings, invested, gain = _sell(holdings, invested, trade)
+            realized += gain
+            sold += 1
+        else:
+            holdings += trade.amount
+            invested += trade.cost
+            bought += 1
+    return Position(bought, holdings, invested, fees, realized, sold)
 
 
 @dataclass(frozen=True)
@@ -62,8 +87,11 @@ def steps(buys: list[Buy]) -> list[Step]:
     found: list[Step] = []
     holdings = invested = Decimal(0)
     for buy in sorted(buys, key=lambda b: b.when):
-        holdings += buy.amount
-        invested += buy.cost
+        if buy.sold:
+            holdings, invested, _ = _sell(holdings, invested, buy)
+        else:
+            holdings += buy.amount
+            invested += buy.cost
         found.append(
             Step(
                 buy.when,
@@ -79,7 +107,7 @@ def steps(buys: list[Buy]) -> list[Step]:
 def per_month(
     buys: list[Buy], months: int = 12, now: datetime | None = None
 ) -> list[tuple[str, Decimal]]:
-    """Invested per month, the last `months` months, oldest first (months without buys: 0)."""
+    """Bought per month, the last `months` months, oldest first (months without buys: 0)."""
     now = now or datetime.now(UTC)
     keys: list[str] = []
     year, month = now.year, now.month
@@ -87,7 +115,7 @@ def per_month(
         keys.append(f"{year:04d}-{month:02d}")
         year, month = (year, month - 1) if month > 1 else (year - 1, 12)
     totals = dict.fromkeys(keys, Decimal(0))
-    for buy in buys:
+    for buy in (b for b in buys if not b.sold):
         key = f"{buy.when.year:04d}-{buy.when.month:02d}"
         if key in totals:
             totals[key] += buy.cost
@@ -95,7 +123,7 @@ def per_month(
 
 
 def by_strategy(buys: list[Buy]) -> Counter[str]:
-    return Counter(b.strategy for b in buys)
+    return Counter(b.strategy for b in buys if not b.sold)
 
 
 def profit_by_day(

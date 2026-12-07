@@ -73,6 +73,21 @@
    "text": "Bei Kraken geprüft"
   },
   {
+   "key": "sys.field|dca.order.side|choice:buy",
+   "english": "Buy",
+   "text": "Kauf"
+  },
+  {
+   "key": "sys.field|dca.order.side|choice:sell",
+   "english": "Sell",
+   "text": "Verkauf"
+  },
+  {
+   "key": "sys.field|dca.order.side|label",
+   "english": "Buy or sell",
+   "text": "Kauf oder Verkauf"
+  },
+  {
    "key": "sys.field|dca.order.source_ref|label",
    "english": "Imported from",
    "text": "Importiert aus"
@@ -89,8 +104,8 @@
   },
   {
    "key": "sys.field|dca.order.state|choice:filled",
-   "english": "Bought",
-   "text": "Gekauft"
+   "english": "Done",
+   "text": "Ausgeführt"
   },
   {
    "key": "sys.field|dca.order.state|choice:submitting",
@@ -714,8 +729,8 @@
   },
   {
    "key": "sys.role|dca.user|description",
-   "english": "Makes their own DCA plans; sees only their own plans and orders.",
-   "text": "Erstellt eigene DCA-Pläne; sieht nur die eigenen Pläne und Aufträge."
+   "english": "Makes their own DCA plans, buys and sells by hand; sees only their own.",
+   "text": "Erstellt eigene DCA-Pläne, kauft und verkauft von Hand; sieht nur die eigenen."
   },
   {
    "key": "sys.role|dca.user|label",
@@ -773,6 +788,16 @@
    "text": "Preisstufen"
   },
   {
+   "key": "sys.ui_action|dca.buy_now|confirm",
+   "english": "Buy this amount now at the market price, with real money?",
+   "text": "Diese Menge jetzt zum Marktpreis kaufen, mit echtem Geld?"
+  },
+  {
+   "key": "sys.ui_action|dca.buy_now|label",
+   "english": "Buy now",
+   "text": "Jetzt kaufen"
+  },
+  {
    "key": "sys.ui_action|dca.resume|confirm",
    "english": "Resume this plan? Check its orders on Kraken first.",
    "text": "Diesen Plan fortsetzen? Prüfen Sie zuerst seine Aufträge bei Kraken."
@@ -786,6 +811,16 @@
    "key": "sys.ui_action|dca.resume|message",
    "english": "Resumed.",
    "text": "Fortgesetzt."
+  },
+  {
+   "key": "sys.ui_action|dca.sell|confirm",
+   "english": "Sell this amount now at the market price?",
+   "text": "Diese Menge jetzt zum Marktpreis verkaufen?"
+  },
+  {
+   "key": "sys.ui_action|dca.sell|label",
+   "english": "Sell",
+   "text": "Verkaufen"
   },
   {
    "key": "sys.widget|dca.average_price_over_time|title",

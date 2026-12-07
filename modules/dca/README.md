@@ -1,6 +1,6 @@
 # Kraken DCA (`dca`)
 
-Version: 0.4.0 · Last updated: 2026-11-14
+Version: 0.10.0 · Last updated: 2026-12-07
 
 
 ## Purpose
@@ -25,13 +25,13 @@ Core dependency: no
 | `dca.pair` | A pair Kraken trades, paid in CHF, EUR or USD | Kraken's name, pair, buys, pays with, kind (coin, tokenized stock), offered | Read by investors; written by the module only (the six BTC and ETH pairs from the install, the rest read daily) |
 | `dca.plan` | A plan | name, pair (a `dca.pair`), amount, amount is in (what it buys or what it pays with), mode, deposit day, buy hour, end date, max price, monthly limit, price tiers, active; what the cycle found (next buy, buys left, last price, free balance, last said) | Personal (owner) |
 | `dca.tier` | A price tier of a plan | plan, price change %, amount (0: skip), on | Personal |
-| `dca.order` | A buy: a dry run or a real order (sending, bought, answer lost, failed) | plan, why, state, amount, price, cost, fee, currency, when | Personal; written by the cycle only |
+| `dca.order` | A buy or a sell: a dry run or a real order (sending, done, answer lost, failed) | plan, buy or sell, why (planned, extra, by hand), state, amount, price, cost, fee, currency, when | Personal; written by the cycle; its owner places orders by hand and deletes their own |
 
 ## Roles and access
 
 | Role | Can | Record conditions / personal data |
 |---|---|---|
-| `dca.user` (DCA investor) | Make and change their plans and tiers; read their orders and the pairs | Everything is personal: only the owner sees it, administrators included |
+| `dca.user` (DCA investor) | Make and change their plans and tiers; read the pairs; read, delete and restore their orders; place orders by hand (only the plan, buy or sell, and the amount) | Everything is personal: only the owner sees it, administrators included |
 | `dca.keeper` (DCA cycle) | Read plans and tiers, write what the cycle found, write orders and pairs | Only the module's service account (the cycle) gets it |
 
 ## Views, navigation and dashboards
@@ -83,6 +83,18 @@ Targets: a plan's profit target and loss limit (in % or the currency, on profit 
 checked after each cycle, inactive plans too; each one reached notifies the owner once
 (`dca.target`) and is kept in `targets_hit` until it's no longer reached.
 
+Orders by hand: **Buy now** and **Sell** on a plan with real orders (UI actions `dca.buy_now`
+and `dca.sell`, asking for the amount in what the plan buys), or `POST /api/v1/dca/order` with
+`plan`, `side` (buy, sell) and `amount`. Needs everything a real order of the cycle needs, the
+plan not on hold and no order of the plan still unclear; the order is filled in (owner, pair,
+"by hand", "sending", when) and its `dca.place_order` call recorded with it. Kraken refusing one
+fails it and notifies the owner (`dca.problem`) without holding the plan. Orders by hand don't
+count towards the monthly limit; sells don't count for the monthly limit, price tiers or the
+cooldown. An order still sending or unclear can't be deleted.
+
+Figures with sells (average cost): a sell takes its share of what's invested at the average
+price; what it brought in above that share counts in the profit after fees.
+
 Plans and orders imported from a previous installation keep where they came from (`source_ref`,
 read only).
 
@@ -101,6 +113,6 @@ invested_over_time, buys_by_type.
 Kraken (`dca.kraken`, `api.kraken.com` only): the owner's own connection, secrets `api_key` and
 `api_secret`, requests signed the Kraken way (HMAC-SHA512, a growing nonce). Read: Ticker,
 AssetPairs (minimum volume and cost, volume decimals), BalanceEx (free = balance − held by
-orders). Changed: AddOrder (market buys, with a reference of ours); read about orders: QueryOrders,
+orders). Changed: AddOrder (market buys and, by hand, sells, with a reference of ours); read about orders: QueryOrders,
 OpenOrders and ClosedOrders (by our reference). The key needs Query Funds and Create & Modify
 Orders, never Withdraw.

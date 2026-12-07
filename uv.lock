@@ -714,7 +714,7 @@ dev = [
 
 [[package]]
 name = "p42cloud-dca"
-version = "0.9.2"
+version = "0.10.0"
 source = { editable = "modules/dca" }
 dependencies = [
     { name = "p42cloud" },
