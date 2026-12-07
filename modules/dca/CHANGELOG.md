@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0
+
+- **Buy or sell by hand**: on a plan with real orders, **Buy now** and **Sell** place a market
+  order on Kraken right away, with the same checks as the plan's own real orders. If Kraken
+  refuses one, it fails and you're told why; the plan keeps running.
+- Sells count at the average buy price: holdings and the amount invested go down, and what a sell
+  made counts in the profit.
+- You can delete your own orders, once Kraken has answered.
+- An order's state "Bought" is now "Done", since it can be a sell.
+
 ## 0.9.2
 
 - On a test installation, plans still read prices and balances from Kraken, but real orders are

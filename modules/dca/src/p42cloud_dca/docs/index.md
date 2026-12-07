@@ -52,6 +52,24 @@ at most once per cooldown (24 hours unless you set it).
 Every buy is an order under Kraken DCA → **Orders**, and a notification. Dry runs use your real
 balance and real prices, so you see what the plan would do.
 
+You can delete your own orders, for example after selling everything. An order still waiting for
+Kraken's answer can't be deleted until the answer is in. Deleted orders no longer count in the
+dashboard.
+
+## Buy or sell by hand
+
+On a plan with real orders, **Buy now** and **Sell** place a market order on Kraken right away,
+through the plan's Kraken connection. Enter the amount in what the plan buys (like 0.001 BTC).
+The same switches as for the plan's own real orders must be on (see below), the plan can't be on
+hold, and no other order of the plan may still be waiting for Kraken.
+
+If Kraken refuses an order you placed by hand (for example, not enough to sell), the order fails
+and you're told why. The plan keeps running.
+
+A sell counts at your average buy price: what's left keeps its average price, and what the sell
+made above that counts in the profit. Orders by hand don't use the plan's monthly limit; the
+balance on Kraken shows what they took.
+
 ## Dashboard
 
 Kraken DCA → **Dashboard** shows one plan at a time: choose it above the widgets. Its figures

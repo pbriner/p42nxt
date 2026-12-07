@@ -65,7 +65,7 @@ class LiveKraken:
             self.orders[txid] = {
                 "userref": form.get("userref"),
                 "cl_ord_id": form.get("cl_ord_id"),
-                "descr": {"pair": "XBTCHF", "type": "buy"},
+                "descr": {"pair": "XBTCHF", "type": form.get("type", "buy")},
                 "closetm": datetime.now(UTC).timestamp(),
                 "status": "closed",
                 "vol_exec": volume,

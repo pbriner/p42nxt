@@ -2,8 +2,9 @@
 
 The order is recorded first (state "submitting") with a random reference, and the call with it in
 the same transaction. The worker sends it; if the answer is lost, Kraken is asked by the
-reference before anything is sent again. Kraken's final no puts the plan on hold; an order
-still unclear after the last try too, until its owner has looked and pressed Resume.
+reference before anything is sent again. Kraken's final no puts the plan on hold (an order
+placed by hand only fails, and its owner hears why); an order still unclear after the last try
+holds it too, until its owner has looked and pressed Resume.
 """
 
 from datetime import UTC, datetime
@@ -34,6 +35,7 @@ async def _send(http: httpx.AsyncClient, run: CallRun) -> dict[str, Any]:
             Decimal(str(payload["volume"])),
             reference(payload),
             stock=bool(payload.get("stock")),  # calls queued before 0.9.1 were all coins
+            side=str(payload.get("side") or "buy"),  # before 0.10.0 only buys
         )
     except KrakenError as error:
         if error.temporary:
@@ -74,11 +76,12 @@ async def apply_fill(client: Client, order: dict[str, Any], fill: dict[str, Any]
 
 async def tell_bought(client: Client, order: dict[str, Any], plan: dict[str, Any]) -> None:
     pair = await order_pair(client, str(order["pair"]))
+    did = "Sold" if order.get("side") == "sell" else "Bought"
     await client.notify(
         "dca.buy",
-        f"Bought: {plan['name']}",
+        f"{did}: {plan['name']}",
         people=[plan["owner"]],
-        message=f"Bought {order['amount']} {pair.asset} at {Decimal(str(order['price'])):.2f} "
+        message=f"{did} {order['amount']} {pair.asset} at {Decimal(str(order['price'])):.2f} "
         f"{pair.currency} ({Decimal(str(order['cost'])):.2f} {pair.currency}, fee "
         f"{Decimal(str(order['fee'])):.2f}).",
         link=f"/form/dca.plan/{plan['sys_id']}",
@@ -139,8 +142,21 @@ async def _gave_up(records: Records, run: CallRun, ending: GaveUp) -> None:
         {"state": "failed", "error": ending.message[:500]},
         order["_etag"],
     )
-    if ending.why == "refused":
+    if ending.why != "refused":
+        return
+    if order["strategy"] != "manual":
         await hold(client, order["plan"], f"Kraken refused the order: {ending.message}")
+        return
+    # Placed by hand: its owner sees why right away; the plan itself is fine.
+    plan = await client.get("dca.plan", order["plan"])
+    await client.notify(
+        "dca.problem",
+        f"Kraken refused your order: {plan['name']}",
+        people=[plan["owner"]],
+        message=ending.message,
+        link=f"/form/dca.plan/{plan['sys_id']}",
+        severity="error",
+    )
 
 
 PLACE_ORDER = OutsideCall(

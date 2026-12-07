@@ -66,13 +66,22 @@ def _counted(plan: dict[str, Any]) -> tuple[str, ...]:
     return REAL if plan["live"] else ("dry_run",)
 
 
+def _sold(order: dict[str, Any]) -> bool:
+    return order.get("side") == "sell"
+
+
 def _spent(plan: dict[str, Any], orders: list[dict[str, Any]], since: datetime) -> Decimal:
+    """What the plan's own buys spent since then (orders by hand aren't the plan's: Kraken's
+    free balance shows what they took)."""
     states = _counted(plan)
     return sum(
         (
             _decimal(o["cost"]) or Decimal(0)
             for o in orders
-            if o["state"] in states and (_moment(o["placed_at"]) or since) >= since
+            if o["state"] in states
+            and not _sold(o)
+            and o["strategy"] != "manual"
+            and (_moment(o["placed_at"]) or since) >= since
         ),
         Decimal(0),
     )
@@ -80,7 +89,7 @@ def _spent(plan: dict[str, Any], orders: list[dict[str, Any]], since: datetime) 
 
 def _reference(plan: dict[str, Any], orders: list[dict[str, Any]]) -> Decimal | None:
     states = ("filled",) if plan["live"] else ("dry_run",)
-    done = [o for o in orders if o["state"] in states and _decimal(o["amount"])]
+    done = [o for o in orders if o["state"] in states and not _sold(o) and _decimal(o["amount"])]
     if not done:
         return None
     if plan["reference"] == "avg_buy":
@@ -94,7 +103,9 @@ def _cooled_down(plan: dict[str, Any], orders: list[dict[str, Any]], now: dateti
     hours = _decimal(plan["cooldown_hours"]) or strategy.DEFAULT_COOLDOWN
     since = now - timedelta(hours=float(hours))
     return not any(
-        (_moment(o["placed_at"]) or now) > since for o in orders if o["state"] != "failed"
+        (_moment(o["placed_at"]) or now) > since
+        for o in orders
+        if o["state"] != "failed" and not _sold(o)
     )
 
 
@@ -437,12 +448,13 @@ async def check_targets(client: Client, now: datetime) -> int:
         at = stats.position(
             [
                 stats.Buy(
-                    now,
+                    _moment(o["placed_at"]) or now,
                     _decimal(o["amount"]) or Decimal(0),
                     Decimal(0),
                     _decimal(o["cost"]) or Decimal(0),
                     _decimal(o["fee"]) or Decimal(0),
                     "",
+                    "sell" if _sold(o) else "buy",
                 )
                 for o in counted
             ]

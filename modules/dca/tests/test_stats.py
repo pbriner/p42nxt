@@ -52,3 +52,23 @@ def test_targets_are_reached_by_profit_or_loss() -> None:
     assert stats.reached(targets, at, D(90000)) == {"profit_percent"}
     assert stats.reached(targets, at, D(60000)) == {"loss_percent", "loss"}  # -40.6, -18.5 %
     assert stats.reached(targets, stats.position([]), D(1)) == set()
+
+
+def test_a_sell_takes_its_share_at_the_average_price() -> None:
+    sold = [*BUYS, Buy(day(20), D("0.0015"), D(90000), D(135), D("0.3"), "manual", "sell")]
+    at = stats.position(sold)
+    assert (at.buys, at.sells, at.amount, at.invested) == (2, 1, D("0.0015"), D(110))
+    assert at.realized == D(25)  # 135 brought in, half of the 220 invested taken
+    assert at.fees == D("0.9")
+    assert at.profit(D(90000)) == D("49.1")  # 135 + 25 - 110 - 0.9
+    assert stats.steps(sold)[-1].average == D(220) / D("0.003")  # unchanged by the sell
+    assert stats.by_strategy(sold) == {"scheduled": 1, "dynamic": 1}
+
+
+def test_selling_everything_leaves_nothing_invested() -> None:
+    gone = stats.position(
+        [*BUYS, Buy(day(20), D("0.003"), D(60000), D(180), D(0), "manual", "sell")]
+    )
+    assert (gone.amount, gone.invested, gone.realized) == (D(0), D(0), D(-40))
+    assert gone.profit(D(90000)) == D("-40.6")
+    assert gone.profit_percent(D(90000)) is None
