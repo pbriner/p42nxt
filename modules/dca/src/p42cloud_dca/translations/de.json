@@ -14,8 +14,8 @@
   },
   {
    "key": "sys.field|dca.order.amount|label",
-   "english": "Amount",
-   "text": "Menge"
+   "english": "Amount (what it buys)",
+   "text": "Menge (was gekauft wird)"
   },
   {
    "key": "sys.field|dca.order.cost|label",
@@ -24,8 +24,8 @@
   },
   {
    "key": "sys.field|dca.order.currency|label",
-   "english": "Currency",
-   "text": "Währung"
+   "english": "Paid in",
+   "text": "Bezahlt in"
   },
   {
    "key": "sys.field|dca.order.error|label",

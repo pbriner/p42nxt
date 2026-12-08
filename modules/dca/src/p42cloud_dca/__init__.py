@@ -72,7 +72,12 @@ LIVE_ALLOWED = Setting(
 )
 
 # What Buy now and Sell ask for.
-AMOUNT = ActionInput("amount", "How much, in what it buys (like 0.001)", options={"max_length": 30})
+AMOUNT = ActionInput(
+    "amount",
+    "How much, in what it buys, like 0.001 (empty: the plan's amount per buy)",
+    required=False,
+    options={"max_length": 30},
+)
 
 # What the cycle writes on a plan; people change the rest.
 BOOKKEEPING = (
@@ -219,11 +224,11 @@ ORDER = Table(
             required=True,
             tones={"filled": "primary", "failed": "error", "unknown": "tertiary"},
         ),
-        "amount": Number("Amount", scale=8, required=True),
+        "amount": Number("Amount (what it buys)", scale=8, required=True),
         "price": Number("Price", scale=8),
         "cost": Number("Cost", scale=8),
         "fee": Number("Fee", scale=8),
-        "currency": String("Currency", max_length=3),
+        "currency": String("Paid in", max_length=3),
         "userref": Integer("Client reference"),
         "kraken_txid": String("Kraken order", max_length=64, unique=True),
         "placed_at": DateTime("When"),

@@ -1,6 +1,6 @@
 # Kraken DCA (`dca`)
 
-Version: 0.10.0 · Last updated: 2026-12-07
+Version: 0.11.0 · Last updated: 2026-12-08
 
 
 ## Purpose
@@ -25,7 +25,7 @@ Core dependency: no
 | `dca.pair` | A pair Kraken trades, paid in CHF, EUR or USD | Kraken's name, pair, buys, pays with, kind (coin, tokenized stock), offered | Read by investors; written by the module only (the six BTC and ETH pairs from the install, the rest read daily) |
 | `dca.plan` | A plan | name, pair (a `dca.pair`), amount, amount is in (what it buys or what it pays with), mode, deposit day, buy hour, end date, max price, monthly limit, price tiers, active; what the cycle found (next buy, buys left, last price, free balance, last said) | Personal (owner) |
 | `dca.tier` | A price tier of a plan | plan, price change %, amount (0: skip), on | Personal |
-| `dca.order` | A buy or a sell: a dry run or a real order (sending, done, answer lost, failed) | plan, buy or sell, why (planned, extra, by hand), state, amount, price, cost, fee, currency, when | Personal; written by the cycle; its owner places orders by hand and deletes their own |
+| `dca.order` | A buy or a sell: a dry run or a real order (sending, done, answer lost, failed) | plan, buy or sell, why (planned, extra, by hand), state, amount (what it buys), price, cost, fee, paid in, when | Personal; written by the cycle; its owner places orders by hand and deletes their own |
 
 ## Roles and access
 
@@ -85,8 +85,12 @@ checked after each cycle, inactive plans too; each one reached notifies the owne
 
 Orders by hand: **Buy now** and **Sell** on a plan with real orders (UI actions `dca.buy_now`
 and `dca.sell`, asking for the amount in what the plan buys), or `POST /api/v1/dca/order` with
-`plan`, `side` (buy, sell) and `amount`. Needs everything a real order of the cycle needs, the
-plan not on hold and no order of the plan still unclear; the order is filled in (owner, pair,
+`plan`, `side` (buy, sell) and `amount` (none: the plan's amount per buy, worked out at the
+current price for a plan in money). Needs everything a real order of the cycle needs, the plan
+not on hold and no order of the plan still unclear. Kraken is asked first (Ticker, AssetPairs,
+BalanceEx): an amount below `ordermin` or `costmin`, with more than `lot_decimals` decimals, or
+above what's free (the currency with the taker fee for a buy, the coin for a sell) is refused
+with a field error on `amount`, and an unanswered question refuses it too. The order is filled in (owner, pair,
 "by hand", "sending", when) and its `dca.place_order` call recorded with it. Kraken refusing one
 fails it and notifies the owner (`dca.problem`) without holding the plan. Orders by hand don't
 count towards the monthly limit; sells don't count for the monthly limit, price tiers or the

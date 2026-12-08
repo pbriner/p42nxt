@@ -84,13 +84,55 @@ async def test_no_order_by_hand_without_every_switch(
     assert await read(as_person, ivy, "dca.order", plan=plan["sys_id"]) == []
 
 
+async def test_an_empty_amount_is_the_plans_amount_per_buy(
+    as_system: Acting, as_person: Acting, kraken: LiveKraken
+) -> None:
+    await _allow(as_system, True)
+    ivy, plan = await _live_plan(as_system, as_person)
+    async with as_person(ivy) as client:
+        said = await client.action("dca.plan", plan["sys_id"], "dca.buy_now", {})
+    assert said["message"].startswith("Buying 0.001 BTC")
+    (order,) = await read(as_person, ivy, "dca.order", plan=plan["sys_id"])
+    assert Decimal(order["amount"]) == Decimal("0.001")
+
+
+async def test_kraken_is_asked_before_an_order_by_hand_goes_out(
+    as_system: Acting, as_person: Acting, kraken: LiveKraken
+) -> None:
+    await _allow(as_system, True)
+    ivy, plan = await _live_plan(as_system, as_person)
+    kraken.balance = {"ZCHF": "16", "XXBT": "0.0002"}
+    refused: dict[str, str] = {}
+    for side, amount in (
+        ("buy", "1"),  # a whole bitcoin, with 16 CHF
+        ("buy", "0.00001"),
+        ("buy", "0.000123456"),
+        ("sell", "0.001"),
+    ):
+        async with as_person(ivy) as client:
+            with pytest.raises(Problem) as no:
+                await client.create(
+                    "dca.order", {"plan": plan["sys_id"], "side": side, "amount": amount}
+                )
+        refused[amount] = no.value.errors[0].message
+    assert "costs about 80,208.00 CHF" in refused["1"] and "16.00 CHF is free" in refused["1"]
+    assert "smallest order is 0.00005 BTC" in refused["0.00001"]
+    assert "8 decimals" in refused["0.000123456"]
+    assert "0.0002 BTC free" in refused["0.001"]
+    assert await read(as_person, ivy, "dca.order", plan=plan["sys_id"]) == []
+    async with as_person(ivy) as client:  # what 16 CHF pays for goes through
+        await client.create("dca.order", {"plan": plan["sys_id"], "amount": "0.0001"})
+
+
 async def test_a_refused_order_by_hand_fails_but_the_plan_runs_on(
     as_system: Acting, as_person: Acting, deliver_calls: DeliverCalls, kraken: LiveKraken
 ) -> None:
     await _allow(as_system, True)
     ivy, plan = await _live_plan(as_system, as_person)
     async with as_person(ivy) as client:
-        await client.create("dca.order", {"plan": plan["sys_id"], "side": "sell", "amount": "5"})
+        await client.create(
+            "dca.order", {"plan": plan["sys_id"], "side": "sell", "amount": "0.005"}
+        )
     kraken.mode = "refuse"
     await deliver_calls()
     (order,) = await read(as_person, ivy, "dca.order", plan=plan["sys_id"])
