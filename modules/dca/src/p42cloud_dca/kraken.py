@@ -15,13 +15,23 @@ from typing import Any, cast
 from urllib.parse import parse_qs
 
 import httpx
-from p42cloud.sdk import ConnectionType
+from p42cloud.sdk import Client, ConnectionType
 
 from p42cloud_dca.strategy import Market
 
 TYPE = "dca.kraken"
 # What Kraken means as "try again later"; everything else is its final word.
 TEMPORARY = ("EService:", "EAPI:Rate limit", "EGeneral:Temporary lockout", "EAPI:Invalid nonce")
+
+
+def account(client: Client, plan: dict[str, Any]) -> Any:
+    """The plan's Kraken account: its connection (its owner's only one, for plans before it was
+    named)."""
+    # Kraken's private API reads with POST too (the balance): only reading here, orders go out
+    # as outside calls, which a test installation holds.
+    return client.connection(
+        TYPE, owner=plan["owner"], connection=plan.get("connection"), acting=False
+    )
 
 
 class KrakenError(Exception):
@@ -154,8 +164,13 @@ async def market(http: httpx.AsyncClient, pair: Pair) -> Market:
     )
 
 
+# Kraken's own names for coins it shows by another name (its balance uses them).
+_KRAKEN_NAMES = {"BTC": "XBT", "DOGE": "XDG"}
+
+
 async def free_balance(http: httpx.AsyncClient, currency: str) -> Decimal:
-    """What's free in a currency: the balance less what open orders hold."""
+    """What's free in a currency or coin: the balance less what open orders hold."""
+    currency = _KRAKEN_NAMES.get(currency, currency)
     result = cast(dict[str, Any], await private(http, "BalanceEx"))
     for name in (f"Z{currency}", currency, f"X{currency}"):
         if name in result:

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0
+
+- **Buy now** and **Sell** ask Kraken first: an order that's below Kraken's smallest order, has
+  too many decimals, or costs more than is free on your Kraken account is refused right away,
+  with what it would cost. Before, Kraken refused it afterwards ("Insufficient funds").
+- Leave the amount empty to buy or sell the plan's amount per buy.
+- On orders, "Amount" is now "Amount (what it buys)" and "Currency" is "Paid in", so 0.0001 BTC
+  paid in CHF no longer reads like 1 CHF.
+
 ## 0.10.0
 
 - **Buy or sell by hand**: on a plan with real orders, **Buy now** and **Sell** place a market

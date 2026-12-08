@@ -26,6 +26,7 @@ class LiveKraken:
         self.orders: dict[str, dict[str, Any]] = {}
         self.bid, self.ask, self.last = "79990.0", "80010.0", "80000.0"
         self.close = "80500.0"  # yesterday's
+        self.balance = {"ZCHF": "1000", "XXBT": "0.01"}  # what's free, by Kraken's names
 
     def __call__(self, request: httpx.Request) -> httpx.Response:  # noqa: PLR0911 - an API
         path = request.url.path
@@ -56,7 +57,7 @@ class LiveKraken:
                 {"XXBTZCHF": {"ordermin": "0.00005", "lot_decimals": 8, "costmin": "0.5"}}
             )
         if path == "/0/private/BalanceEx":
-            return self._ok({"ZCHF": {"balance": "1000", "hold_trade": "0"}})
+            return self._ok({k: {"balance": v, "hold_trade": "0"} for k, v in self.balance.items()})
         if path == "/0/private/AddOrder":
             if self.mode == "refuse":
                 return httpx.Response(200, json={"error": ["EOrder:Insufficient funds"]})

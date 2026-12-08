@@ -1,25 +1,33 @@
 """Orders by hand: a plan's owner buys or sells now, at the market price, through the plan's
 Kraken connection.
 
-The owner sends only the plan, buy or sell, and the amount; the rest is filled in here. The same
-switches as the cycle's real orders must all be on, and the order goes out the same way: an
+The owner sends only the plan, buy or sell, and the amount (none: the plan's amount per buy); the
+rest is filled in here. The same switches as the cycle's real orders must all be on, and Kraken is
+asked first: an order Kraken would refuse (too small, too many decimals, more than is free on the
+account) is refused here, with what it would cost. It goes out the same way as the cycle's: an
 outside call recorded with it, sent at most once. Its owner may delete their orders, except one
 still waiting for Kraken's answer.
 """
 
 from datetime import UTC, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_DOWN, Decimal, InvalidOperation
 from typing import Any
 
+import httpx
 from p42cloud.sdk import ActionResult, ActionRun, Change, Client, FieldError, Problem
 
+from p42cloud_dca import kraken
+from p42cloud_dca.cycle import FEE
 from p42cloud_dca.kraken import TYPE as KRAKEN_TYPE
+from p42cloud_dca.kraken import KrakenError, Pair
 from p42cloud_dca.pairs import plan_pair
+from p42cloud_dca.strategy import Market
 
 SIDES = {"buy": "Buy", "sell": "Sell"}
 UNCLEAR = ("submitting", "unknown")
 # What the owner sends; everything else on an order is the module's.
 SENT = ("plan", "side", "amount")
+TOO_BIG = Decimal(10) ** 15  # no order is this big; it keeps the rounding below exact
 
 
 def by_cycle(change: Change) -> bool:
@@ -92,7 +100,59 @@ def _amount(value: Any) -> Decimal:
         raise _refused("amount", "A number, like 0.001.") from error
     if not found.is_finite() or found <= 0:
         raise _refused("amount", "More than 0.")
+    if found >= TOO_BIG:
+        raise _refused("amount", "Far too much: the amount is in what it buys, like 0.001.")
     return found
+
+
+def _planned(plan: dict[str, Any], price: Decimal, step: Decimal) -> Decimal:
+    """The plan's amount per buy, in what it buys (a plan in money buys what that pays for)."""
+    amount = Decimal(str(plan["amount"]))
+    if plan.get("amount_in") == "currency" and price > 0:
+        amount /= price
+    return amount.quantize(step, rounding=ROUND_DOWN)
+
+
+async def _asked(
+    client: Client, plan: dict[str, Any], pair: Pair, side: str
+) -> tuple[Decimal, Market, Decimal]:
+    """The price, Kraken's rules for the pair and what's free to pay or sell with."""
+    try:
+        async with kraken.account(client, plan) as http:
+            price = await kraken.price(http, pair)
+            market = await kraken.market(http, pair)
+            free = await kraken.free_balance(http, pair.currency if side == "buy" else pair.asset)
+    except (KrakenError, httpx.HTTPError) as error:  # unchecked, it isn't sent
+        raise _refused("plan", f"Kraken couldn't be asked first ({error}). Try again.") from error
+    return price, market, free
+
+
+async def _checked(
+    client: Client, plan: dict[str, Any], pair: Pair, side: str, given: Decimal | None
+) -> Decimal:
+    """The amount to send, once Kraken's rules and the account say it can go through."""
+    price, market, free = await _asked(client, plan, pair, side)
+    step = Decimal(1).scaleb(-market.lot_decimals)
+    amount = given if given is not None else _planned(plan, price, step)
+    asset, cur = pair.asset, pair.currency
+    if amount != amount.quantize(step):
+        raise _refused("amount", f"At most {market.lot_decimals} decimals for {asset}.")
+    if amount <= 0 or amount < market.ordermin:
+        raise _refused("amount", f"Kraken's smallest order is {market.ordermin} {asset}.")
+    cost = amount * price
+    if cost < market.costmin:
+        raise _refused("amount", f"Kraken's smallest order costs {market.costmin} {cur}.")
+    if side == "buy" and cost * (1 + FEE) > free:
+        raise _refused(
+            "amount",
+            f"{amount} {asset} costs about {cost * (1 + FEE):,.2f} {cur} at {price:,.2f}"
+            f" with the fee; {free:,.2f} {cur} is free on Kraken.",
+        )
+    if side == "sell" and amount > free:
+        raise _refused(
+            "amount", f"{amount} {asset} is more than the {free} {asset} free on Kraken."
+        )
+    return amount
 
 
 async def _place(change: Change) -> None:
@@ -107,7 +167,8 @@ async def _place(change: Change) -> None:
     side = values.get("side") or "buy"
     if side not in SIDES:
         raise _refused("side", "Buy or sell.")
-    amount = _amount(values.get("amount"))
+    given = values.get("amount")
+    amount = None if given is None or given == "" else _amount(given)
     client = Client.of(change)
     # Reading the plan as its owner: someone else's plan isn't there for them.
     plan = await client.get("dca.plan", str(values.get("plan")))
@@ -116,6 +177,7 @@ async def _place(change: Change) -> None:
     if (why := await _why_not(client, plan)) is not None:
         raise _refused("plan", why)
     pair = await plan_pair(client, plan)
+    amount = await _checked(client, plan, pair, side, amount)
     values.clear()
     values |= {
         "owner": change.person,
@@ -174,11 +236,12 @@ def action(side: str) -> Any:
         client = Client(job.records)
         plan = job.record
         pair = await plan_pair(client, plan)
-        amount = _amount(job.inputs.get("amount"))
-        await client.create(
-            "dca.order", {"plan": str(job.sys_id), "side": side, "amount": str(amount)}
-        )
+        sent: dict[str, Any] = {"plan": str(job.sys_id), "side": side}
+        if (given := job.inputs.get("amount")) not in (None, ""):
+            sent["amount"] = str(_amount(given))
+        order = await client.create("dca.order", sent)  # none: the plan's amount per buy
         did = "Selling" if side == "sell" else "Buying"
-        return ActionResult(f"{did} {amount} {pair.asset} at the market price: sent to Kraken.")
+        amount = Decimal(str(order["amount"])).normalize()
+        return ActionResult(f"{did} {amount:f} {pair.asset} at the market price: sent to Kraken.")
 
     return run

@@ -59,8 +59,10 @@ dashboard.
 ## Buy or sell by hand
 
 On a plan with real orders, **Buy now** and **Sell** place a market order on Kraken right away,
-through the plan's Kraken connection. Enter the amount in what the plan buys (like 0.001 BTC).
-The same switches as for the plan's own real orders must be on (see below), the plan can't be on
+through the plan's Kraken connection. Enter the amount in what the plan buys (like 0.001 BTC),
+or leave it empty to use the plan's amount per buy. Kraken is asked first: an order below
+Kraken's smallest order, or one that costs more than is free on your Kraken account (or sells
+more than you have), is refused right away and you see what it would cost. The same switches as for the plan's own real orders must be on (see below), the plan can't be on
 hold, and no other order of the plan may still be waiting for Kraken.
 
 If Kraken refuses an order you placed by hand (for example, not enough to sell), the order fails
